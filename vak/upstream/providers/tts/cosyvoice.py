@@ -83,19 +83,18 @@ class CosyVoiceTTS:
             if r.status_code >= 400:
                 await r.aread()
                 raise RuntimeError(f"cosyvoice: HTTP {r.status_code}: {r.text[:200]}")
-            pending = b""
+            carry = b""
             async for raw in r.aiter_bytes(self._chunk):
                 if request_id in self._stopped:
                     break  # tts_flush: drop the rest locally
-                if pending:
-                    yield TTSChunk(pcm16=pending, sample_rate=self.sample_rate)
-                pending = raw
+                data = carry + raw
+                cut = len(data) - (len(data) % 2)
+                carry = data[cut:]
+                if cut:
+                    yield TTSChunk(pcm16=data[:cut], sample_rate=self.sample_rate)
             if request_id in self._stopped:
                 return
-            # trailing odd byte would corrupt PCM16 alignment
-            if len(pending) % 2:
-                pending = pending[:-1]
-            yield TTSChunk(pcm16=pending, sample_rate=self.sample_rate, is_last=True)
+            yield TTSChunk(pcm16=b"", sample_rate=self.sample_rate, is_last=True)
 
     async def flush(self, request_id: str) -> None:
         self._stopped.add(request_id)

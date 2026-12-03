@@ -10,7 +10,7 @@ providers:
   s2s:
     type: openai_realtime
     api_key: "${OPENAI_API_KEY}"
-    model: gpt-4o-realtime-preview
+    model: gpt-realtime
     voice: alloy
   local_tts:
     type: openai_tts

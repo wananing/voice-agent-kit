@@ -79,7 +79,7 @@ PROVIDER_BLOCKS: dict[str, dict[str, str]] = {
         "cloud": """  audio_llm:
     type: openai_realtime_text
     api_key: "${OPENAI_API_KEY}"
-    model: gpt-4o-realtime-preview
+    model: gpt-realtime
   tts:
     type: openai_tts
     api_key: "${OPENAI_API_KEY}"
@@ -98,7 +98,7 @@ PROVIDER_BLOCKS: dict[str, dict[str, str]] = {
         "openai": """  s2s:
     type: openai_realtime
     api_key: "${OPENAI_API_KEY}"
-    model: gpt-4o-realtime-preview
+    model: gpt-realtime
     voice: alloy
   local_tts:
     type: openai_tts
@@ -108,7 +108,7 @@ PROVIDER_BLOCKS: dict[str, dict[str, str]] = {
         "dashscope": """  s2s:
     type: dashscope_realtime
     api_key: "${DASHSCOPE_API_KEY}"
-    model: qwen-omni-turbo-realtime
+    model: qwen3.5-omni-flash-realtime
     voice: Cherry
   local_tts:
     type: cosyvoice
@@ -183,7 +183,14 @@ def cmd_run(args: argparse.Namespace) -> int:
 def cmd_probe(args: argparse.Namespace) -> int:
     from vak.probes.cli import run_probes
 
-    return run_probes(provider=args.provider, items=args.items, out=args.out, config=args.config, n=args.n)
+    return run_probes(
+        provider=args.provider,
+        items=args.items,
+        out=args.out,
+        config=args.config,
+        n=args.n,
+        speech=args.speech,
+    )
 
 
 def cmd_trace(args: argparse.Namespace) -> int:
@@ -262,7 +269,15 @@ def _eval_l1(args: argparse.Namespace) -> int:
 def cmd_bench(args: argparse.Namespace) -> int:
     from vak.eval.bench import main as bench_main
 
-    return bench_main(config=args.config, stages=args.only, out=args.out, site=args.site, runs=args.runs)
+    return bench_main(
+        config=args.config,
+        stages=args.only,
+        out=args.out,
+        site=args.site,
+        runs=args.runs,
+        audio=args.audio,
+        mock=args.mock,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -283,9 +298,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.set_defaults(fn=cmd_run)
 
     pr = sub.add_parser("probe", help="run P0 capability probes against an upstream and write back capabilities")
-    pr.add_argument("provider", help="provider type name or 'config' to use agent.yaml's s2s provider")
+    pr.add_argument("provider", help="provider type name, 'mock', or 'config' to use agent.yaml's s2s provider")
     pr.add_argument("--config", help="agent.yaml (for provider options)")
     pr.add_argument("--items", default="P0-1,P0-2", help="comma-separated probe ids")
+    pr.add_argument("--speech", help="directory of 16 kHz mono PCM16 WAV speech assets (optional)")
     pr.add_argument("--out", help="capabilities yaml to write (default: alongside the provider's yaml)")
     pr.add_argument("-n", type=int, default=20)
     pr.set_defaults(fn=cmd_probe)
@@ -303,9 +319,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.set_defaults(fn=cmd_eval)
 
     b = sub.add_parser("bench", help="per-stage latency of cascade candidates (STT / LLM / TTS), see docs/bench.md")
-    b.add_argument("config", help="bench.yaml listing candidates per stage")
+    b.add_argument("config", nargs="?", help="bench.yaml listing candidates (omit to auto-detect from env vars)")
     b.add_argument("--only", default="stt,llm,tts", help="comma-separated stages")
     b.add_argument("--runs", type=int, help="override runs per candidate")
+    b.add_argument("--audio", help="16 kHz mono PCM16 WAV file for STT benchmarking")
+    b.add_argument("--mock", action="store_true", help="run an instant offline benchmark on in-process mock providers")
     b.add_argument("--site", help="where the test ran (city / ISP / cloud region); recorded in the report")
     b.add_argument("--out", help="write the full JSON report here")
     b.set_defaults(fn=cmd_bench)

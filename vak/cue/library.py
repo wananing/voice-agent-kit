@@ -100,7 +100,10 @@ class CueLibrary:
         return entry
 
     def get(self, cue_id: str) -> tuple[bytes, int, int] | None:
-        return self._cues.get(cue_id)
+        hit = self._cues.get(cue_id)
+        if hit is None and cue_id == "filler":
+            return self._cues.get("thinking_long")
+        return hit
 
     def ids(self) -> list[str]:
         return sorted(self._cues)

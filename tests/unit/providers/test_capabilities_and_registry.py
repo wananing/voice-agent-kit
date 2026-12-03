@@ -48,8 +48,8 @@ def test_openai_realtime_declared_facts_from_brief():
 
 def test_dashscope_declared_facts():
     caps = Capabilities.load(CAP_DIR / "dashscope_realtime.yaml")
-    assert caps.raw("turn.server_detection_disable").value == "unknown"
-    assert caps.get("turn.server_detection_disable") == "no"
+    assert caps.get("turn.server_detection_disable") == "yes" and caps.raw("turn.server_detection_disable").evidence is Evidence.DOC
+    assert caps.get("session.max_secs") == 7200 and caps.get("session.idle_timeout_secs") == 120
     assert caps.get("response.single_slot") == "yes" and caps.raw("response.single_slot").evidence is Evidence.CODE_READ
     assert caps.get("tools.auto_reply_after_result") == "no"
     assert caps.get("errors.code_stability") == "message_match"

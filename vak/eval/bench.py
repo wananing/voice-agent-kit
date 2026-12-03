@@ -152,12 +152,19 @@ async def bench_stt(
 
         async def collect(stt: STT = stt, final: asyncio.Future[tuple[float, str]] = final) -> None:
             nonlocal first_partial
-            async for tr in stt.results():
-                if first_partial is None and tr.text:
-                    first_partial = timer()
-                if tr.final and not final.done():
-                    final.set_result((timer(), tr.text))
-                    return
+            try:
+                async for tr in stt.results():
+                    if first_partial is None and tr.text:
+                        first_partial = timer()
+                    if tr.final and not final.done():
+                        final.set_result((timer(), tr.text))
+                        return
+                if not final.done():
+                    err_msg = getattr(stt, "last_error", None) or "stt stream closed without final transcript"
+                    final.set_exception(RuntimeError(err_msg))
+            except BaseException as exc:
+                if not final.done():
+                    final.set_exception(exc)
 
         try:
             t0 = timer()
@@ -173,6 +180,8 @@ async def bench_stt(
             await stt.finish()
             t_final, text = await asyncio.wait_for(asyncio.shield(final), STT_FINAL_TIMEOUT_S)
             pump.cancel()
+            if not text or not text.strip():
+                raise RuntimeError(getattr(stt, "last_error", None) or "empty transcript")
             if i < warmup:
                 continue
             sample = {"connect_ms": _ms(t0, t_conn), "final_ms": _ms(t_end, t_final)}
@@ -443,6 +452,8 @@ async def run_bench(
         name = _label(entry)
         try:
             opts = _options(entry)
+            if entry["type"] == "mock":
+                return name, _build_mock_candidate(stage, opts)
             return name, (lambda: build_provider(entry["type"], opts)) if stage == "stt" else build_provider(entry["type"], opts)
         except Exception as e:  # missing key/env/dependency: skip like a placeholder key
             results.append(Result(stage, name, skipped=f"{type(e).__name__}: {e}"))
@@ -450,11 +461,15 @@ async def run_bench(
 
     if "stt" in stages and spec.get("stt"):
         pcm, rate = b"", 0
-        if not audio_path:
+        if spec.get("_synthetic_pcm16"):
+            pcm, rate = spec["_synthetic_pcm16"], 16000
+            source["audio"] = "synthetic(mock)"
+        elif not audio_path:
             results.append(Result("stt", "*", skipped="no `audio:` (16 kHz mono PCM16 WAV of real speech)"))
         else:
             try:
-                pcm, rate = load_audio(base_dir / audio_path)
+                p = Path(audio_path)
+                pcm, rate = load_audio(p if p.is_absolute() else base_dir / p)
             except (OSError, ValueError, wave.Error) as e:
                 results.append(Result("stt", "*", skipped=f"audio: {e}"))
         if pcm:
@@ -496,11 +511,84 @@ def _version() -> str:
         return "unknown"
 
 
-def main(*, config: str, stages: str, out: str | None, site: str | None, runs: int | None) -> int:
-    path = Path(config)
-    spec = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+def default_bench_spec(*, audio: str | None = None, mock: bool = False) -> dict[str, Any]:
+    """Built-in candidate set when no bench.yaml is passed on the CLI."""
+    if mock:
+        return {
+            "runs": 3,
+            "warmup": 1,
+            "stt": [{"name": "mock:stt", "type": "mock", "transcript": "今天北京天气怎么样"}],
+            "llm": [
+                {"name": "mock:llm-fast", "type": "mock", "chunk_delay_ms": 20},
+                {"name": "mock:llm-std", "type": "mock", "chunk_delay_ms": 45},
+            ],
+            "tts": [
+                {"name": "mock:tts-stream", "type": "mock", "chunk_delay_ms": 15},
+                {"name": "mock:tts-batch", "type": "mock", "chunk_delay_ms": 40},
+            ],
+        }
+    return {
+        "runs": 5,
+        "warmup": 1,
+        "audio": audio,
+        "stt": [
+            {"type": "volcengine_stt", "app_key": "${VOLC_ASR_APP_KEY}", "access_key": "${VOLC_ASR_ACCESS_KEY}"},
+            {"type": "aliyun_stt", "api_key": "${DASHSCOPE_API_KEY}"},
+            {"type": "openai_realtime_stt", "api_key": "${OPENAI_API_KEY}", "model": "gpt-4o-transcribe"},
+            {"type": "deepgram_stt", "api_key": "${DEEPGRAM_API_KEY}", "language": "zh"},
+            {"type": "funasr", "url": "${FUNASR_URL}"},
+        ],
+        "llm": [
+            {"type": "ark", "api_key": "${ARK_API_KEY}", "model": "doubao-seed-2-0-mini-260428"},
+            {"type": "bailian", "api_key": "${DASHSCOPE_API_KEY}", "model": "qwen-flash"},
+            {"type": "bailian", "api_key": "${DASHSCOPE_API_KEY}", "model": "qwen3.6-flash"},
+            {"type": "openai_compat", "api_key": "${OPENAI_API_KEY}", "model": "gpt-4o-mini"},
+        ],
+        "tts": [
+            {"type": "volcengine_tts", "app_key": "${VOLC_ASR_APP_KEY}", "access_key": "${VOLC_ASR_ACCESS_KEY}"},
+            {"type": "aliyun_tts", "api_key": "${DASHSCOPE_API_KEY}"},
+            {"type": "openai_tts", "api_key": "${OPENAI_API_KEY}", "model": "gpt-4o-mini-tts", "voice": "alloy"},
+            {"type": "cosyvoice", "url": "${COSYVOICE_URL}", "voice": "中文女"},
+        ],
+    }
+
+
+def _build_mock_candidate(stage: str, opts: dict[str, Any]) -> Any:
+    from vak.core.clock import MonotonicClock
+    from vak.upstream.providers.mock import MockLLM, MockReply, MockSTT, MockTTS
+
+    clock = MonotonicClock()
+    if stage == "stt":
+        return lambda: MockSTT(str(opts.get("transcript") or "今天北京天气怎么样"))
+    if stage == "llm":
+        script = [MockReply(text="北京今天晴，最高气温二十三度，适合出门。")] * 32
+        return MockLLM(script, clock, chunk_delay_ms=int(opts.get("chunk_delay_ms", 20)))
+    return MockTTS(clock=clock, chunk_delay_ms=int(opts.get("chunk_delay_ms", 15)))
+
+
+def main(
+    *,
+    config: str | None = None,
+    stages: str = "stt,llm,tts",
+    out: str | None = None,
+    site: str | None = None,
+    runs: int | None = None,
+    audio: str | None = None,
+    mock: bool = False,
+) -> int:
+    if config:
+        path = Path(config)
+        spec = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        base_dir = path.parent
+    else:
+        spec = default_bench_spec(audio=audio, mock=mock)
+        base_dir = Path.cwd()
+    if audio:
+        spec["audio"] = audio
+    if mock and not spec.get("audio"):
+        spec["_synthetic_pcm16"] = bytes(16000 * 2)  # 1 s 16 kHz frame stream for mock STT
     wanted = {s.strip() for s in stages.split(",") if s.strip()}
-    report = asyncio.run(run_bench(spec, base_dir=path.parent, stages=wanted, site=site, runs=runs))
+    report = asyncio.run(run_bench(spec, base_dir=base_dir, stages=wanted, site=site, runs=runs))
     print(report.table())
     if out:
         Path(out).write_text(json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")

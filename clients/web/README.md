@@ -23,7 +23,7 @@ Requirements: a secure context (`https://` or `localhost`) for `getUserMedia` an
 Tests (pure code only, no browser):
 
 ```bash
-node --test clients/web/protocol.test.mjs clients/web/playback.test.mjs
+node --test clients/web/*.test.mjs
 ```
 
 ## Files
@@ -31,12 +31,13 @@ node --test clients/web/protocol.test.mjs clients/web/playback.test.mjs
 | File | What |
 |---|---|
 | `protocol.js` | JSON message builders / parser and the 16-byte frame codec (spec 01 §3.1.2, §3.2.1). Pure functions; runs under Node and ports to firmware as-is. |
+| `waterfall.js` | Pure latency-waterfall bar positioning (`T0 → VAD → LLM → Split → TTS → Tool`) and session rolling P50 helpers; runs under Node. |
 | `audio.js` | `AudioEngine` (capture + playback worklets, one `AudioContext` asked for 16 kHz), `UplinkEncoder` / `DownlinkDecoder` (pcm16, Opus via WebCodecs). |
 | `worklets/capture.js` | Mic → 16 kHz mono → 20 ms Int16 frames stamped with `ts_samples`. Runs for the whole session so AEC keeps converging. |
 | `worklets/playback.js` | Ring queue → speaker. Counts DAC-consumed samples per sentence, emits started / ended / interrupted, second-gate `play_gen` drop, buffer cap, preroll, underrun stall. |
-| `session.js` | WebSocket, turn-machine mirror, two-level gating, receipts, interruption order, ping, T_link_client, reconnect / resume with retransmit. |
-| `app.js`, `index.html` | UI: profile / mode / URL / force-pcm16, hold-to-talk (mouse, touch, Space), text input, `listen.open/close`, transcript, assistant sentences, status lamp, stats, event log. |
-| `protocol.test.mjs`, `playback.test.mjs` | `node --test` suites for the codec and the playback worklet logic. |
+| `session.js` | WebSocket, turn-machine mirror, two-level gating, receipts, interruption order, ping, T_link_client, reconnect / resume with retransmit, and opt-in gateway telemetry (`arbiter.state`, `trace.turn`). |
+| `app.js`, `index.html` | UI: live arbiter generation & floor ribbon, millisecond turn waterfall, `text_generated` vs. `text_presented` context truncation box, quick prompt chips, hold-to-talk, stats, and protocol log. |
+| `protocol.test.mjs`, `playback.test.mjs`, `waterfall.test.mjs` | `node --test` suites for frame codec, playback worklet gating, and waterfall telemetry math. |
 
 ## Implemented
 

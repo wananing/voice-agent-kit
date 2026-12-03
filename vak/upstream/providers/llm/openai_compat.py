@@ -46,7 +46,7 @@ class ToolCallAssembler:
                 call["id"] = frag["id"]
             fn = frag.get("function") or {}
             if fn.get("name"):
-                call["name"] = (call["name"] or "") + fn["name"] if call["name"] is None else call["name"]
+                call["name"] = (call["name"] or "") + fn["name"]
             if fn.get("arguments"):
                 call["arguments"] += fn["arguments"]
 
@@ -59,6 +59,8 @@ class ToolCallAssembler:
             if idx in self._done or (not final and idx == except_index):
                 continue
             call = self._calls[idx]
+            if not final and not call["arguments"]:
+                continue
             args_text = call["arguments"] or "{}"
             try:
                 args = json.loads(args_text)
@@ -112,8 +114,7 @@ class OpenAICompatLLM:
         self._base = str(cfg(config, "base_url", "https://api.openai.com/v1")).rstrip("/")
         self._api_key = config.get("api_key") or os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
         self._client = client or http_client(float(cfg(config, "timeout_s", 60)))
-        self._response: httpx.Response | None = None
-        self._cancelled = False
+        self._active_streams: list[tuple[httpx.Response, dict[str, bool]]] = []
 
     def _body(
         self,
@@ -147,30 +148,35 @@ class OpenAICompatLLM:
         tool_choice: str | None = None,
         max_tokens: int | None = None,
     ) -> AsyncIterator[LLMDelta]:
-        self._cancelled = False
         headers = {"Accept": "text/event-stream"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         req = self._client.build_request(
             "POST", f"{self._base}/chat/completions", json=self._body(messages, tools, tool_choice, max_tokens), headers=headers
         )
-        self._response = await self._client.send(req, stream=True)
+        response = await self._client.send(req, stream=True)
+        cancel_flag = {"v": False}
+        entry = (response, cancel_flag)
+        self._active_streams.append(entry)
         try:
-            if self._response.status_code >= 400:
-                await self._response.aread()
-                raise RuntimeError(f"openai_compat: HTTP {self._response.status_code}: {self._response.text[:300]}")
-            async for delta in self._parse_sse(self._response.aiter_lines()):
+            if response.status_code >= 400:
+                await response.aread()
+                raise RuntimeError(f"openai_compat: HTTP {response.status_code}: {response.text[:300]}")
+            async for delta in self._parse_sse(response.aiter_lines(), cancel_flag):
                 yield delta
         finally:
-            await self._response.aclose()
-            self._response = None
+            if entry in self._active_streams:
+                self._active_streams.remove(entry)
+            await response.aclose()
 
-    async def _parse_sse(self, lines: AsyncIterator[str]) -> AsyncIterator[LLMDelta]:
+    async def _parse_sse(
+        self, lines: AsyncIterator[str], cancel_flag: dict[str, bool] | None = None
+    ) -> AsyncIterator[LLMDelta]:
         asm = ToolCallAssembler()
         usage: dict[str, int] | None = None
         finish: str | None = None
         async for line in lines:
-            if self._cancelled:
+            if cancel_flag is not None and cancel_flag["v"]:
                 return
             line = line.strip()
             if not line.startswith("data:"):
@@ -203,9 +209,9 @@ class OpenAICompatLLM:
         await warm_http(self._client, f"{self._base}/models", headers)
 
     async def cancel(self) -> None:
-        self._cancelled = True
-        if self._response is not None:
-            await self._response.aclose()
+        for response, cancel_flag in list(self._active_streams):
+            cancel_flag["v"] = True
+            await response.aclose()
 
     async def close(self) -> None:
         await self._client.aclose()

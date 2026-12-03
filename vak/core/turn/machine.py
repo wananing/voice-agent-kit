@@ -606,15 +606,26 @@ class TurnMachine:
             await self._on_response_started(ev)
         elif t is EventType.RESPONSE_AUDIO_DELTA:
             await self._on_audio_delta(ev)
-        elif t in (EventType.RESPONSE_TEXT_DELTA, EventType.RESPONSE_SENTENCE, EventType.TRANSCRIPT_ASSISTANT):
+        elif t in (EventType.RESPONSE_SENTENCE, EventType.TRANSCRIPT_ASSISTANT):
             turn = self._by_response.get(ev.response_id or "") or self._turn_for(ev)
             if turn is None or turn.terminal or turn.request_id is None or not ev.text:
                 return
+            if t is EventType.TRANSCRIPT_ASSISTANT and ev.is_final is False:
+                turn.transcript_buf += ev.text
+                if hasattr(self.arbiter, "note_item_text"):
+                    self.arbiter.note_item_text(ev.response_id, ev.item_id, ev.text)
+                return
+            if t is EventType.TRANSCRIPT_ASSISTANT:
+                turn.transcript_recorded = True
+                turn.transcript_buf = ""
             self.context.record_assistant_pending(
                 turn.turn_id, turn.request_id, ev.sentence_index or 0, ev.text, source="model"
             )
-            if t is not EventType.RESPONSE_TEXT_DELTA and hasattr(self.arbiter, "note_item_text"):
-                self.arbiter.note_item_text(ev.response_id, ev.item_id, ev.text)
+            if hasattr(self.arbiter, "note_item_text"):
+                if t is EventType.TRANSCRIPT_ASSISTANT and ev.is_final is True:
+                    self.arbiter.note_item_text(ev.response_id, ev.item_id, ev.text, replace=True)
+                else:
+                    self.arbiter.note_item_text(ev.response_id, ev.item_id, ev.text)
         elif t is EventType.RESPONSE_DONE:
             await self._on_response_done(ev)
         elif t is EventType.ERROR:
@@ -719,7 +730,17 @@ class TurnMachine:
             content_role=ContentRole.ANSWER,
         )
         turn.request_id = req.request_id
+        turn.transcript_buf = ""
+        turn.transcript_recorded = False
         await self.arbiter.submit(req)
+
+    def _flush_transcript_buf(self, turn: Turn) -> None:
+        if turn.transcript_buf and not turn.transcript_recorded and turn.request_id is not None:
+            turn.transcript_recorded = True
+            self.context.record_assistant_pending(
+                turn.turn_id, turn.request_id, 0, turn.transcript_buf, source="model"
+            )
+            turn.transcript_buf = ""
 
     async def _on_audio_delta(self, ev: UpstreamEvent) -> None:
         turn = self._by_response.get(ev.response_id or "")
@@ -741,6 +762,8 @@ class TurnMachine:
 
     async def _on_response_done(self, ev: UpstreamEvent) -> None:
         turn = self._by_response.get(ev.response_id or "") or self._turn_for(ev)
+        if turn is not None:
+            self._flush_transcript_buf(turn)
         request_id = self.arbiter.request_for_response(ev.response_id or "") if ev.response_id else None
         if request_id is not None:
             await self.arbiter.end_upstream_stream(request_id)
@@ -994,7 +1017,7 @@ class TurnMachine:
         if kind is not Kind.CUE and not turn.speech_first:
             turn.speech_first = True
             turn.watchdogs.cancel(Watchdog.T_RESPOND)
-        if turn.state is TurnState.COMMITTED:
+        if kind is not Kind.CUE and turn.state is TurnState.COMMITTED:
             turn.apply(TurnEvent.SOUND_FIRST)
 
     async def _reply_done(self, turn: Turn, outcome: str) -> None:
@@ -1017,6 +1040,7 @@ class TurnMachine:
         turn.start already took the single +1 (spec 02 §3.2)."""
         if turn.terminal:
             return
+        self._flush_transcript_buf(turn)
         now = self.clock.now_ms()
         turn.was_playing = turn.state in _PLAYING
         turn.interrupt_source = source
@@ -1185,7 +1209,7 @@ class TurnMachine:
         """T_filler: a cue, no state change (spec 01 §2.5). Needs a cue library."""
         if self.cues is None:
             return
-        cue = self.cues.get("filler")
+        cue = self.cues.get("filler") or self.cues.get("thinking_long")
         if cue is None:
             return
         pcm16, rate, duration_ms = cue
@@ -1210,7 +1234,13 @@ class TurnMachine:
         await self.bus.emit("turn.endpointing", turn_id=turn.turn_id, active=active)  # R2.3-4
 
     async def _send(self, msg: dict[str, Any]) -> None:
-        await self.transport.send_json(msg)
+        if getattr(self.transport, "closed", False):
+            return
+        try:
+            await self.transport.send_json(msg)
+        except RuntimeError:
+            if not getattr(self.transport, "closed", False):
+                raise
 
     async def _send_error(self, turn_id: str | None, code: ErrorCode, message: str) -> None:
         await self._send(

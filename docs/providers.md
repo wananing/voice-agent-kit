@@ -65,10 +65,10 @@
 |---|---|---|
 | `api_key` | `$DASHSCOPE_API_KEY` | |
 | `base_url` | `wss://dashscope.aliyuncs.com/api-ws/v1/realtime` | Qwen3.8-Omni 要业务空间专属地址 `wss://<WorkspaceId>.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime` |
-| `model` | `qwen-omni-turbo-realtime` | |
-| `turn_detection` | `{type: semantic_vad}` | Audio 系列可用 `{type: smart_turn}`；`null` 能否关闭待 P0-2 / P0-11 |
+| `model` | `qwen3.5-omni-flash-realtime` | 工具调用要求 `qwen3-omni-flash-realtime` / `qwen3.5-omni-flash-realtime` 或 `qwen-audio-3.0-realtime-*`（旧 `qwen-omni-turbo-realtime` 不支持 tools） |
+| `turn_detection` | `{type: semantic_vad}` | 官方文档支持 `null`（Manual 模式 + `input_audio_buffer.commit`）；Audio 系列可用 `{type: smart_turn}` |
 | `nested_audio_config` | `false` | Qwen3.8-Omni 用嵌套 `session.audio`，设 `true` |
-| 其余 | 同 `openai_realtime`（beta 方言） | |
+| 其余 | 同 `openai_realtime`（beta 方言） | 工具定义自动编码为嵌套 `{"type": "function", "function": {...}}`，中途 `session.update` 仅发送可变字段 |
 
 差异：输入 16 kHz、输出 24 kHz；`input_audio_format: pcm`；用户转写另有 `conversation.item.input_audio_transcription.text` 事件；Omni 不回显客户端 item id；错误按消息子串分类（`errors.code_stability=message_match`）。
 
@@ -257,15 +257,15 @@
 | `cosyvoice` | **没有取消接口**：`flush()` 只是本地停止读流，服务端 `llm_job` 线程会跑完；`supports_text_stream=False`，HTTP 服务不支持文本流入（bistream 只在 Python API，且不能和 vLLM 同用）；官方 server 的 `inference_*` 没开 `stream=True`，首块要等整段合成 | 手册 [`04-projects/tts/cosyvoice.md`](https://github.com/wananing/voice-agent-handbook/blob/master/04-projects/tts/cosyvoice.md) |
 | `funasr` | partial 无标点、无热词；一次回合可能被 VAD 切成多段 `2pass-offline`；不收 Opus | 手册 [`04-projects/asr/funasr.md`](https://github.com/wananing/voice-agent-handbook/blob/master/04-projects/asr/funasr.md) |
 | `moshi` | **只会英语**；无系统提示、无工具、无历史、无截断；Python 服务端一次只服务一个连接；一场会话约 5–6 分钟（`max_steps=4096`、360 s 超时）；真全双工与按键说话冲突，网关用 `open_mic` 持续送帧（含静音） | `docs/notes/e2e-models.md` Q2；`moshi/FAQ.md` |
-| `openai_realtime` | `voice` 首次出声后不能改（`config.update.voice=next_session`）；`response.single_slot`、`history.mid_session_effective`、`config.update_invalidates_cache` 都是 `unknown`，上线前要跑 P0 | `capabilities/openai_realtime.yaml` |
-| `dashscope_realtime` | 判停能否关（`turn.server_detection_disable`）`unknown`，决定按键设备能否用 `s2s`；截断是否生效 `unknown` | `capabilities/dashscope_realtime.yaml`；`docs/notes/e2e-models.md` Q4 |
+| `openai_realtime` | `voice` 首次出声后不能改（`config.update.voice=next_session`）；GA 方言下 `output_modalities` 只能单选 `["audio"]` 或 `["text"]`（适配器已自动收敛）；`response.single_slot`、`history.mid_session_effective`、`config.update_invalidates_cache` 仍为 `unknown`，上线前建议跑 P0 | `capabilities/openai_realtime.yaml` |
+| `dashscope_realtime` | 官方文档已确认 `turn_detection: null` 支持手动提交（`turn.server_detection_disable=yes`），单会话上限 120 分钟、空闲 120 s 断连；截断（`truncate.mode`）与中途历史注入效果仍为 `unknown` | `capabilities/dashscope_realtime.yaml` |
 
-许可（取自 手册 [`05-comparison/model-matrix.md`](https://github.com/wananing/voice-agent-handbook/blob/master/05-comparison/model-matrix.md)，权重许可需单独核对）：
+许可（取自 手册 [`05-comparison/model-matrix.md`](https://github.com/wananing/voice-agent-handbook/blob/master/05-comparison/model-matrix.md)）：
 
 | 项目 | 代码 | 权重 |
 |---|---|---|
-| FunASR | MIT | ModelScope 另有许可，待确认 |
-| CosyVoice | Apache-2.0 | 待确认 |
+| FunASR | MIT | Paraformer-zh-streaming / SenseVoiceSmall 为 MIT Model License |
+| CosyVoice | Apache-2.0 | CosyVoice2-0.5B / Fun-CosyVoice3-0.5B 为 Apache-2.0 |
 | moshi | Python MIT、Rust Apache-2.0 | CC-BY 4.0 |
 | openai-realtime-agents（参考实现） | MIT | — |
 | OpenAI / DashScope 云 API | 各自服务条款 | — |

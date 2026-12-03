@@ -113,6 +113,7 @@ class RealtimeSessionBase:
         self._cancelled: set[str] = set()
         self._emitted_calls: set[str] = set()
         self._client_item_ids: dict[str, str] = {}  # upstream item id -> local id
+        self._pending_tool_outputs: deque[str] = deque()
         self._item_counter = 0
         self._batch: list[UpstreamEvent] | None = None
         self.dropped_after_cancel = 0
@@ -306,6 +307,7 @@ class RealtimeSessionBase:
         """function_call_output only. No `response.create` here: silent close
         is by omission (tools.silent_close=by_omission); the pipeline calls
         create_response when a reply is required."""
+        self._pending_tool_outputs.append(call_id)
         await self._send(
             {
                 "type": "conversation.item.create",
@@ -338,6 +340,15 @@ class RealtimeSessionBase:
         for t in tools:
             if isinstance(t, ToolDef):
                 out.append({"type": "function", "name": t.name, "description": t.description, "parameters": t.params})
+            elif isinstance(t, dict) and "function" not in t and "name" in t:
+                out.append(
+                    {
+                        "type": t.get("type", "function"),
+                        "name": t["name"],
+                        "description": t.get("description", ""),
+                        "parameters": t["parameters"] if "parameters" in t else t.get("params", {}),
+                    }
+                )
             else:
                 out.append(t)
         return out
@@ -350,15 +361,18 @@ class RealtimeSessionBase:
         voice = p.pop("voice", None)
         transcription = p.pop("input_audio_transcription", None)
         s: dict[str, Any] = {}
-        for k in ("instructions", "temperature", "max_response_output_tokens"):
-            if k in p:
-                s[k] = p[k]
+        if "instructions" in p:
+            s["instructions"] = p["instructions"]
+        max_out = p.get("max_output_tokens", p.get("max_response_output_tokens"))
         if tools is not None:
             s["tools"] = self._encode_tools(tools)
         if self.dialect == "ga":
             s["type"] = "realtime"
+            if max_out is not None:
+                s["max_output_tokens"] = max_out
             if modalities is not None:
-                s["output_modalities"] = modalities
+                mods = list(modalities)
+                s["output_modalities"] = ["audio"] if "audio" in mods else mods
             audio: dict[str, Any] = {}
             inp: dict[str, Any] = {}
             outp: dict[str, Any] = {}
@@ -378,6 +392,10 @@ class RealtimeSessionBase:
             if audio:
                 s["audio"] = audio
         else:
+            if "temperature" in p:
+                s["temperature"] = p["temperature"]
+            if max_out is not None:
+                s["max_response_output_tokens"] = max_out
             if modalities is not None:
                 s["modalities"] = modalities
             if td != "__absent__":
@@ -396,7 +414,11 @@ class RealtimeSessionBase:
         if ov.get("instructions") is not None:
             body["instructions"] = ov["instructions"]
         if ov.get("modalities") is not None:
-            body["output_modalities" if self.dialect == "ga" else "modalities"] = list(ov["modalities"])
+            mods = list(ov["modalities"])
+            if self.dialect == "ga":
+                body["output_modalities"] = ["audio"] if "audio" in mods else mods
+            else:
+                body["modalities"] = mods
         if ov.get("tools") is not None:
             body["tools"] = self._encode_tools(ov["tools"])
         if ov.get("tool_choice") is not None:
@@ -416,7 +438,16 @@ class RealtimeSessionBase:
 
     def _history_item(self, item: HistoryItem | dict[str, Any]) -> dict[str, Any]:
         if isinstance(item, dict):
-            return item
+            if "type" in item:
+                return item
+            item = HistoryItem(
+                role=item["role"],
+                text=item.get("text", ""),
+                local_entry_id=item.get("local_entry_id"),
+                tool_call_id=item.get("tool_call_id"),
+                tool_name=item.get("tool_name"),
+                tool_args=item.get("tool_args"),
+            )
         text_part = "output_text" if self.dialect == "ga" else "text"
         if item.role == "user":
             kind = "message"
@@ -475,6 +506,8 @@ class RealtimeSessionBase:
             if self._updated is not None and not self._updated.done():
                 self._updated.set_result(session)
         self._emit(EventType.SESSION_OPENED, effective=session, raw_ref=self._raw(ev))
+        if ev["type"] == "session.updated" and self._configured:
+            self._emit(EventType.ITEM_ECHO, kind="session.updated", raw_ref=self._raw(ev))
 
     # input -------------------------------------------------------------
 
@@ -540,11 +573,29 @@ class RealtimeSessionBase:
     def _on_item_created(self, ev: dict[str, Any]) -> None:
         item = ev.get("item") or {}
         item_id = item.get("id")
+        local_id = self._client_item_ids.get(item_id or "")
+        if local_id is None and item.get("type") == "function_call_output":
+            cid = item.get("call_id")
+            if cid:
+                local_id = cid
+                if cid in self._pending_tool_outputs:
+                    self._pending_tool_outputs.remove(cid)
+            elif self._pending_tool_outputs:
+                local_id = self._pending_tool_outputs.popleft()
         self._emit(
             EventType.ITEM_ECHO,
             item_id=item_id,
-            local_id=self._client_item_ids.get(item_id or ""),
+            local_id=local_id,
             kind=item.get("type"),
+            raw_ref=self._raw(ev),
+        )
+
+    def _on_item_truncated(self, ev: dict[str, Any]) -> None:
+        self._emit(
+            EventType.ITEM_ECHO,
+            item_id=ev.get("item_id"),
+            kind="truncated",
+            audio_ms=ev.get("audio_end_ms", 0 if ev.get("type") == "conversation.item.deleted" else None),
             raw_ref=self._raw(ev),
         )
 
@@ -795,6 +846,8 @@ _HANDLERS: dict[str, Callable[[RealtimeSessionBase, dict[str, Any]], None]] = {
     "conversation.item.input_audio_transcription.failed": RealtimeSessionBase._on_user_transcript_failed,
     "conversation.item.created": RealtimeSessionBase._on_item_created,
     "conversation.item.added": RealtimeSessionBase._on_item_created,
+    "conversation.item.truncated": RealtimeSessionBase._on_item_truncated,
+    "conversation.item.deleted": RealtimeSessionBase._on_item_truncated,
     "response.created": RealtimeSessionBase._on_response_created,
     "response.audio.delta": RealtimeSessionBase._on_audio_delta,
     "response.output_audio.delta": RealtimeSessionBase._on_audio_delta,

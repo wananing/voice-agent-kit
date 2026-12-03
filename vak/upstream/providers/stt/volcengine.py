@@ -192,6 +192,7 @@ class VolcengineStreamingSTT:
         self._got_final = False
         self._cancelled = False
         self._ended = False
+        self.last_error: str | None = None
 
     # ------------------------------------------------------------------
 
@@ -341,6 +342,7 @@ class VolcengineStreamingSTT:
     def handle_frame(self, frame: Frame) -> bool:
         """Map one decoded server frame. Returns True when reading should stop."""
         if frame.msg_type == MSG_ERROR:
+            self.last_error = f"volcengine: server error {frame.code}: {frame.payload}"
             log.warning("volcengine: server error %s: %s", frame.code, frame.payload)
             return True
         if frame.msg_type != MSG_FULL_SERVER:

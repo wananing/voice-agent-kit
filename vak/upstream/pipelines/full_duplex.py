@@ -19,6 +19,7 @@ import asyncio
 import logging
 from typing import Any, Literal
 
+from vak.audio.resample import resample_pcm16
 from vak.audio.silence import duration_ms, is_silent
 from vak.core.clock import Clock
 from vak.core.defaults import UpstreamTimeouts
@@ -135,7 +136,9 @@ class FullDuplexUpstream(PipelineBase):
             if not self._user_speaking:
                 self._user_speaking = True
                 self._emit(self._emitter.speech_started(meta.turn_id, source="adapter_vad"))
-        await self._model.send(frame)
+        target_rate = int(getattr(self._model, "sample_rate_in", meta.sample_rate) or meta.sample_rate)
+        pcm = resample_pcm16(frame, meta.sample_rate, target_rate) if target_rate != meta.sample_rate else frame
+        await self._model.send(pcm)
         return Ack.success()
 
     async def commit_turn(self, turn_id: TurnId, mode: Literal["commit", "discard"]) -> Ack:

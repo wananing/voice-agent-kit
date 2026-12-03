@@ -69,6 +69,18 @@ class SessionParts:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
+class _TeeExporter:
+    """Forwards finalized turn records to the primary exporter and an optional hook."""
+
+    def __init__(self, inner: Exporter, on_record: Callable[[dict[str, Any]], None]) -> None:
+        self._inner = inner
+        self._on_record = on_record
+
+    def export(self, record: dict[str, Any]) -> None:
+        self._inner.export(record)
+        self._on_record(record)
+
+
 class Session:
     def __init__(
         self,
@@ -93,6 +105,7 @@ class Session:
         self._resume_turns: list[tuple[TurnId, str]] = []
         self._turns_in_upstream_session = 0
         self._consumer_dropped_seen = 0
+        self._telemetry = False
         # filled by build()
         self.trace: TraceCollector
         self.context: ContextStore
@@ -108,6 +121,8 @@ class Session:
     async def attach(self, transport: BaseTransport) -> None:
         """Handshake done on `transport`; build on first attach, resume on later ones."""
         self.transport.set_target(transport)
+        if transport.hello is not None:
+            self._telemetry = bool((transport.hello.client or {}).get("telemetry"))
         if not self.built:
             await self._build(transport)
             return
@@ -115,6 +130,7 @@ class Session:
         self.disconnected_at_ms = None
         self._resume_turns = []
         await self.machine.on_resume(info)
+        await self._emit_arbiter_telemetry()
 
     async def _build(self, transport: BaseTransport) -> None:
         p = self.parts
@@ -136,7 +152,7 @@ class Session:
             gateway_build=GATEWAY_BUILD,
             clock=self.clock,
             params=d.trace,
-            exporter=p.exporter_factory(self.session_id),
+            exporter=_TeeExporter(p.exporter_factory(self.session_id), self._on_trace_record),
             bus=self.bus,
         )
         self.context = ContextStore(
@@ -231,6 +247,9 @@ class Session:
         self.bus.on("user.barge_in", self._on_barge_in)
         self.bus.on("turn.start", self._on_turn_start)
         self.bus.on("turn.closed", self._on_turn_closed)
+        self.bus.on("turn.sound_first", self._on_telemetry_pulse)
+        self.bus.on("turn.awaiting_tool", self._on_telemetry_pulse)
+        self.bus.on("turn.audio_drained", self._on_telemetry_pulse)
 
         init = SessionInit(
             user_session_id=self.user_session_id,
@@ -249,6 +268,7 @@ class Session:
             log.error("session %s: upstream open failed: %s", self.session_id, ack)
         self._spawn(self._pump_upstream())
         self.built = True
+        await self._emit_arbiter_telemetry()
 
     # ------------------------------------------------------------------ run
 
@@ -350,6 +370,7 @@ class Session:
     async def _on_barge_in(self, payload: dict[str, Any]) -> None:
         await self.tools.on_barge_in(int(payload.get("generation", self.arbiter.generation)))
         self.rebuilder.set_user_speaking(True)
+        await self._emit_arbiter_telemetry()
 
     async def _on_turn_start(self, payload: dict[str, Any]) -> None:
         self.rebuilder.set_user_speaking(True)
@@ -361,6 +382,7 @@ class Session:
             src = str(payload.get("source") or "")
             kind = {"text": "ui_input", "event": "event"}.get(src, "chat")
             self.trace.write(tid, {**self._baseline_fragment(), "turn_kind": kind})
+        await self._emit_arbiter_telemetry()
 
     async def _on_turn_closed(self, payload: dict[str, Any]) -> None:
         self.rebuilder.set_user_speaking(False)
@@ -381,6 +403,96 @@ class Session:
         if turn is not None:
             frag["usage"] = {"played_audio_ms": turn.heard_ms}
         self.trace.write(tid, frag)
+        await self._emit_arbiter_telemetry()
+
+    async def _on_telemetry_pulse(self, _payload: dict[str, Any]) -> None:
+        await self._emit_arbiter_telemetry()
+
+    async def _emit_arbiter_telemetry(self) -> None:
+        if not self._telemetry or self.closed or not self.built:
+            return
+        t = self.transport.target
+        if t is None or t.closed:
+            return
+        h = self.arbiter.holder
+        holder_info = None
+        if h is not None:
+            holder_info = {
+                "kind": h.req.kind.value,
+                "origin": h.req.origin.value,
+                "content_role": h.req.content_role.value,
+                "turn_id": str(h.turn_id) if h.turn_id is not None else None,
+                "uninterruptible": h.uninterruptible,
+            }
+        cur = self.machine.current_turn
+        msg = {
+            "type": "arbiter.state",
+            "generation": self.arbiter.generation,
+            "arbiter_state": self.arbiter.state.value,
+            "window_open": self.arbiter.window_open(),
+            "holder": holder_info,
+            "queue_len": len(self.arbiter.queue),
+            "awaiting_tool": bool(cur and cur.awaiting_tool),
+            "pipeline": self.parts.pipeline.value,
+            "provider": self.parts.provider_name,
+        }
+        try:
+            await t.send_json(msg)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _on_trace_record(self, rec: dict[str, Any]) -> None:
+        if not self._telemetry or self.closed:
+            return
+        tid = str(rec.get("turn_id") or "")
+        generated = ""
+        presented = ""
+        if tid:
+            try:
+                parsed = TurnId.parse(tid)
+                presented = self.context.presented_text(parsed)
+                generated = "".join(
+                    e.text_generated or ""
+                    for e in self.context.entries
+                    if e.turn_id == parsed and e.role.value == "assistant" and e.source.value != "cue"
+                )
+            except ValueError:
+                pass
+        msg = {
+            "type": "trace.turn",
+            "turn_id": tid,
+            "pipeline": rec.get("pipeline"),
+            "provider": rec.get("provider"),
+            "turn_kind": rec.get("turn_kind"),
+            "turn_terminal": rec.get("turn_terminal"),
+            "turn_closed_by": rec.get("turn_closed_by"),
+            "generation": rec.get("generation"),
+            "heard_ms": rec.get("heard_ms"),
+            "speech_ms": rec.get("speech_ms"),
+            "interrupted": rec.get("interrupted"),
+            "interrupt_source": rec.get("interrupt_source"),
+            "flush_ms_max": rec.get("flush_ms_max"),
+            "stale_frames_dropped": rec.get("stale_frames_dropped"),
+            "consumer_dropped_frames": rec.get("consumer_dropped_frames"),
+            "latency": rec.get("latency") or {},
+            "tool_calls": rec.get("tool_calls") or [],
+            "outputs": rec.get("outputs") or [],
+            "context": {
+                "user_text": rec.get("user_text") or "",
+                "generated_text": generated,
+                "presented_text": presented,
+            },
+        }
+        t = self.transport.target
+        if t is not None and not t.closed:
+            self._spawn(self._safe_send_telemetry(t, msg))
+
+    @staticmethod
+    async def _safe_send_telemetry(t: BaseTransport, msg: dict[str, Any]) -> None:
+        try:
+            await t.send_json(msg)
+        except Exception:  # noqa: BLE001
+            pass
 
     def _baseline_fragment(self) -> dict[str, Any]:
         """Required trace fields whose value is known at turn start (spec 06 §2.5).

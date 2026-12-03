@@ -4,11 +4,11 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
-![Tests](https://img.shields.io/badge/tests-1055%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-1066%20py%20%2B%2021%20js%20passing-brightgreen.svg)
 
-**基于成文契约实现的实时语音 agent 运行时。** voice-agent-kit（Python 包名 `vak`）内置了回合协议、打断处理、输出仲裁、工具调用收口、会话重建与 trace。开发者只需编写人设、工具函数和 `agent.yaml`。同一个 agent 可以运行在四种链路形态上：级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工。切换链路时，设备协议和业务代码都不需要修改。
+**基于成文契约实现的实时语音 agent 运行时与评测工具包。** voice-agent-kit（Python 包名 `vak`）内置了设备回合协议（`va/1`）、打断与代际冲刷、输出仲裁、工具调用六态收口、会话重建与分段延迟 trace。开发者只需编写人设、工具函数和 `agent.yaml`，同一个 agent 即可运行在四种链路形态上：级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工，切换链路无需改动设备端或业务代码。
 
-> **当前状态：v0.1。** 四种链路均已实现，并由 1055 项自动化测试覆盖。火山引擎、阿里云、OpenAI、Deepgram、AssemblyAI 等厂商均已接入，**尚未在真实服务上验证**。详见[状态与限制](#状态与限制)。
+即使你当前使用 LiveKit Agents 或 Pipecat，也可以单独把 `vak bench` 与 `vak probe` 当作零配置命令行工具，实测真实网络下各家云厂商的分段首包延迟与 S2S 协议能力位。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
@@ -103,15 +103,41 @@ async def add_note(item: str) -> dict:
 
 ## 快速开始
 
+### 1. 零 API Key：浏览器实时瀑布流与打断仲裁面板
+
 ```bash
 git clone https://github.com/wananing/voice-agent-kit && cd voice-agent-kit
 uv sync --extra dev
-uv run vak new my_agent --pipeline cascade --profile A      # 默认配置，无需 API key
-uv run vak run my_agent/agent.yaml                           # 浏览器访问 http://localhost:8765/，按住按钮说话
-uv run vak trace summarize my_agent/traces/*.jsonl           # 首音 P50 / P90 及分段耗时
+uv run vak run examples/playground/agent.yaml
+# 浏览器打开 http://localhost:8765/
+# 点击预设问题或按住空格说话，中途打断即可实时观察：
+# - T0 → VAD → LLM → 切句 → TTS → 工具调用的毫秒级延迟瀑布流
+# - Arbiter 代际递增（gen +1）、旧帧拦截计数与上下文截断对比（text_generated vs text_presented）
 ```
 
-切换到真实厂商有两种方式：用预设重新生成项目（例如 `--providers volcengine`），或者直接修改 `agent.yaml` 中的 `providers:`。完整步骤见 [docs/getting-started.md](docs/getting-started.md)。
+### 2. 独立命令行工具：实测延迟（`vak bench`）与探测上游能力（`vak probe`）
+
+```bash
+# 离线预览测速与 P0 协议探针输出（无需任何密钥）
+uv run vak bench --mock --runs 2
+uv run vak probe mock -n 2 --items P0-1,P0-2,P0-4,P0-8
+
+# 真实网络测速：自动识别环境变量中已配置的厂商（OPENAI_API_KEY / DASHSCOPE_API_KEY / ARK_API_KEY 等）
+OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 3 --site "上海 电信"
+
+# 对真实 S2S 上游运行 P0 能力探针并写回 capability 声明
+OPENAI_API_KEY=sk-... uv run vak probe openai_realtime --items P0-1,P0-2 -n 5 --out ./openai_probed.yaml
+```
+
+### 3. 生成自己的 Agent 项目
+
+```bash
+uv run vak new my_agent --pipeline cascade --profile A      # 默认 mock，可用 --providers volcengine|aliyun|cloud 切换
+uv run vak run my_agent/agent.yaml
+uv run vak trace summarize my_agent/traces/*.jsonl           # 汇总首音 P50 / P90 及各环节耗时
+```
+
+完整接入步骤见 [docs/getting-started.md](docs/getting-started.md)。
 
 ## 链路形态
 
@@ -186,29 +212,27 @@ uv run vak trace summarize my_agent/traces/*.jsonl           # 首音 P50 / P90 
 
 ## 状态与限制
 
-- **已验证**：
-  - 1055 项 Python 测试与 17 项浏览器客户端 Node 测试全部通过。
-  - 四种链路均覆盖了完整回合、打断、文本回合、开放麦判停和 WebSocket 续接。
-  - 四种链路均通过同一套上游一致性（conformance）测试。
-- **尚未在真实服务上验证**：
-  - 各厂商 provider 目前只有协议层面的测试，尚未连接真实服务运行。
-  - 尚未对真实上游运行 P0 探针，能力声明中的关键字段仍为 `code_read` 或 `unknown`。
-  - 各 provider 的待验证事项见 [docs/providers.md](docs/providers.md)。
-- **未校准**：规范中标注为【建议值，需实测】的参数。
+- **已验证（离线契约与协议套件）**：
+  - **1066 项 Python 测试与 21 项浏览器端 Node 测试**全部通过，`ruff` 零告警。
+  - 四种链路均覆盖完整回合、打断截断、工具六态收口、文本回合、开放麦判停与 WebSocket 30 s 断线续接，并通过同一套上游一致性（conformance）测试。
+  - OpenAI Realtime GA（单模态约束、`max_output_tokens`、工具回执对齐）与 DashScope Qwen-Omni Realtime（嵌套函数 schema、`turn_detection: null` 手动提交）已完成协议层对齐与回归验证。
+- **待补充真实网络基准**：
+  - 仓库不内置绑定特定地域或账号的跑分结论；各 provider 细粒度线上行为（如各地区尾延迟、空闲连接保活上限）需在实际网络下运行 `vak bench` 与 `vak probe` 采集，细项见 [docs/providers.md](docs/providers.md)。
+- **未校准**：规范中标注为【建议值，需实测】的超时与阈值参数。
 - **尚未实现**：
   - 开放麦模式下的抢先生成。
-  - 自托管 CosyVoice 的首块流式输出（官方服务端未开启流式）。
-  - `aliyun_tts` 的 token 级输入。
+  - 自托管 CosyVoice 的首块流式输出（官方 FastAPI 服务端未开启 `stream=True`）。
+  - `aliyun_tts` 的 token 级流式输入。
   - WebRTC 传输。
 
-现阶段最有价值的贡献是真实上游的测量数据，包括 `vak bench` 输出、探针结果或 trace，请同时注明网络条件。
+欢迎提交真实网络环境下的 `vak bench` 报告、`vak probe` 探针结果或脱敏 trace（请注明所在城市、运营商或云可用区）。
 
 ## 参与贡献
 
 请先阅读 [docs/contributing.md](docs/contributing.md)。提交前请运行：
 
 ```bash
-uv run pytest -q && uv run ruff check vak tests && node --test clients/web/
+uv run pytest -q && uv run ruff check vak tests && node --test clients/web/*.test.mjs
 ```
 
 以上检查均不需要网络连接或 API key。

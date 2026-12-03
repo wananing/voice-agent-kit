@@ -3,87 +3,217 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>va/1 web client</title>
+  <title>voice-agent-kit — va/1 Inspector &amp; Web Client</title>
   <style>
-    :root { font-family: system-ui, sans-serif; font-size: 14px; color: #222; background: #f6f6f6; }
-    body { margin: 0; padding: 12px; }
-    h1 { font-size: 16px; margin: 0 0 8px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px; min-height: 120px; }
-    .panel h2 { font-size: 13px; margin: 0 0 6px; color: #555; text-transform: uppercase; letter-spacing: .04em; }
-    input[type=text], select { padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; font: inherit; }
-    #url { width: 260px; }
-    button { padding: 6px 12px; border: 1px solid #888; border-radius: 4px; background: #eee; font: inherit; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: default; }
-    #talk { width: 100%; padding: 28px 0; font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none; }
-    #talk.down { background: #d33; color: #fff; border-color: #a00; }
-    .lamp { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #999; vertical-align: middle; margin-right: 6px; }
-    .lamp.idle { background: #999; } .lamp.listening { background: #2a7; } .lamp.holding { background: #6c6; }
-    .lamp.committed { background: #fa0; } .lamp.responding { background: #39f; } .lamp.draining { background: #6af; }
-    #state { font-weight: 600; }
-    #transcript, #sentences { font-size: 15px; line-height: 1.5; }
-    .partial { color: #888; }
-    .turn { color: #999; font-size: 12px; margin-right: 6px; }
-    .sentence { padding: 2px 0; }
-    .sentence.playing { color: #06c; }
-    .sentence.interrupted { text-decoration: line-through; color: #a44; }
-    .sentence small { color: #888; margin-left: 6px; }
-    #stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-family: ui-monospace, monospace; font-size: 12px; }
-    #stats dt { color: #666; } #stats dd { margin: 0; }
-    #log { font-family: ui-monospace, monospace; font-size: 11.5px; white-space: pre-wrap; max-height: 320px; overflow-y: auto; }
-    #log .tx { color: #06a; } #log .rx { color: #363; } #log .warn { color: #b60; } #log .error { color: #c00; }
-    #text { flex: 1; min-width: 200px; }
-    .hint { color: #777; font-size: 12px; }
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --border: #dcdfe4;
+      --text: #181b20;
+      --muted: #646b78;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px 16px 24px; max-width: 1380px; margin-inline: auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    h1 { font-size: 15.5px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    h1 span { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .ribbon {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: #14171f; color: #eef1f6; border-radius: 7px; padding: 8px 12px; margin-bottom: 12px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 8px; border-radius: 4px; background: #232836; color: #d7dce8; border: 1px solid #32394c;
+    }
+    .badge strong { color: #fff; font-weight: 600; }
+    .badge.gen-bump { background: #4a3410; border-color: #d99016; color: #ffd480; transition: background 0.15s; }
+    .badge.ok { background: #133123; border-color: #216e47; color: #8ce9b5; }
+    .badge.bad { background: #45161b; border-color: #b4232c; color: #ff9da4; }
+    .grid { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(460px, 1.25fr); gap: 12px; align-items: start; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 11px 12px; }
+    .panel + .panel { margin-top: 12px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .panel h2 { font-size: 11.5px; font-weight: 700; margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    input[type=text], select { padding: 5px 8px; border: 1px solid #c3c8d1; border-radius: 5px; font: inherit; background: #fff; }
+    #url { width: 240px; font-family: var(--mono); font-size: 12.5px; }
+    button {
+      padding: 5px 11px; border: 1px solid #b5bcc7; border-radius: 5px;
+      background: #f8f9fb; font: inherit; font-weight: 500; cursor: pointer; color: var(--text);
+    }
+    button:hover:not(:disabled) { background: #edf0f5; border-color: #9aa3b2; }
+    button:disabled { opacity: .48; cursor: default; }
+    button.primary { background: #181b20; color: #fff; border-color: #181b20; }
+    button.primary:hover:not(:disabled) { background: #2c313a; }
+    #talk {
+      width: 100%; padding: 22px 12px; font-size: 16px; font-weight: 600;
+      border-radius: 7px; border: 1.5px solid #9aa3b2; background: #fff;
+      touch-action: none; user-select: none; -webkit-user-select: none; transition: all 0.08s ease;
+    }
+    #talk.down { background: #c92a2a; color: #fff; border-color: #991b1b; box-shadow: inset 0 2px 6px rgba(0,0,0,0.2); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .chip {
+      padding: 3px 8px; font-size: 11.5px; border-radius: 999px; border: 1px solid #d0d5dd;
+      background: #f8f9fb; color: #344054; cursor: pointer;
+    }
+    .chip:hover:not(:disabled) { background: #eef2f8; border-color: #98a2b3; }
+    .lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #888; }
+    .lamp.idle { background: #8c93a0; } .lamp.listening { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .lamp.holding { background: #84cc16; } .lamp.committed { background: #f59e0b; }
+    .lamp.responding { background: #3b82f6; box-shadow: 0 0 6px #3b82f6; } .lamp.draining { background: #60a5fa; }
+    #state { font-weight: 700; color: #fff; text-transform: uppercase; }
+    #transcript, #sentences { font-size: 14px; line-height: 1.55; min-height: 44px; }
+    .empty-hint { color: #949ba6; font-size: 12.5px; font-style: italic; }
+    .partial { color: #7c8594; }
+    .turn { font-family: var(--mono); color: #7c8594; font-size: 11.5px; margin-right: 7px; }
+    .sentence { padding: 3px 0; border-bottom: 1px dashed #f0f1f4; }
+    .sentence:last-child { border-bottom: none; }
+    .sentence.playing { color: #0b5ed7; font-weight: 500; }
+    .sentence.interrupted .t { text-decoration: line-through; color: #b4232c; }
+    .sentence small { font-family: var(--mono); color: #6c757d; margin-left: 7px; font-size: 11px; }
+
+    /* Truth settlement diff box on barge-in */
+    .truth-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 6px;
+      background: #fff8eb; border: 1px solid #f3d08a; font-size: 12px; line-height: 1.45;
+    }
+    .truth-box.clean { background: #f4fbf7; border-color: #b7e4c7; }
+    .truth-box .k { font-family: var(--mono); font-weight: 600; color: #5c4813; display: inline-block; min-width: 108px; }
+    .truth-box.clean .k { color: #1b4332; }
+
+    /* Waterfall inspector */
+    .summary-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid #eceef2;
+    }
+    .metric-card { background: #f8f9fb; border: 1px solid #e6e9ef; border-radius: 5px; padding: 6px 8px; }
+    .metric-card .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+    .metric-card .val { font-family: var(--mono); font-size: 14.5px; font-weight: 700; margin-top: 2px; color: #111827; }
+    .turn-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .turn-tab {
+      font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 4px;
+      border: 1px solid #d0d5dd; background: #fff; cursor: pointer;
+    }
+    .turn-tab.active { background: #181b20; color: #fff; border-color: #181b20; }
+    .turn-tab.intr { border-color: #e09f3e; color: #9a5b00; }
+    .turn-tab.intr.active { background: #9a5b00; color: #fff; }
+    .wf-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .wf-stage { position: relative; padding: 4px 0 6px; }
+    .wf-row { display: grid; grid-template-columns: 138px 1fr 64px; gap: 8px; align-items: center; margin: 5px 0; font-size: 12px; }
+    .wf-label { font-family: var(--mono); font-size: 11.5px; color: #344054; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wf-track { position: relative; height: 18px; background: #f1f3f7; border-radius: 4px; overflow: hidden; }
+    .wf-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; min-width: 3px; }
+    .wf-bar.slate { background: #64748b; }
+    .wf-bar.blue { background: #2563eb; }
+    .wf-bar.cyan { background: #0891b2; }
+    .wf-bar.indigo { background: #4f46e5; }
+    .wf-bar.purple { background: #7c3aed; }
+    .wf-bar.amber { background: #d97706; }
+    .wf-val { font-family: var(--mono); font-size: 11.5px; text-align: right; color: #1f2937; font-weight: 600; }
+    .wf-milestones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed #e5e7eb; font-family: var(--mono); font-size: 11.5px; }
+    .ms-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .ms-pill.amber { background: #fef3c7; color: #92400e; }
+    .ms-pill.emerald { background: #d1fae5; color: #065f46; }
+
+    #stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-family: var(--mono); font-size: 11.5px; margin: 0; }
+    #stats dt { color: var(--muted); } #stats dd { margin: 0; color: #111827; }
+    #log { font-family: var(--mono); font-size: 11px; white-space: pre-wrap; max-height: 210px; overflow-y: auto; line-height: 1.4; }
+    #log .tx { color: #0369a1; } #log .rx { color: #15803d; } #log .warn { color: #b45309; } #log .error { color: #b91c1c; }
+    #text { flex: 1; min-width: 180px; }
+    .hint { color: var(--muted); font-size: 11.5px; }
+    #conn { margin-left: auto; color: #9ca3af; }
   </style>
 </head>
 <body>
-  <h1>voice-agent-kit — va/1 web reference client</h1>
+  <header>
+    <h1>voice-agent-kit <span>va/1 protocol inspector · arbiter · turn waterfall</span></h1>
+    <div class="row" style="margin-bottom:0">
+      <label>Gateway <input id="url" type="text"></label>
+      <label>Profile <select id="profile"><option>A</option><option selected>B</option></select></label>
+      <label>Mode <select id="mode"><option value="ptt" selected>ptt</option><option value="open_mic">open_mic</option></select></label>
+      <label><input id="pcm16" type="checkbox"> force pcm16</label>
+      <button id="connect" class="primary">Connect</button>
+      <button id="disconnect" disabled>Disconnect</button>
+    </div>
+  </header>
 
-  <div class="row">
-    <label>Gateway <input id="url" type="text"></label>
-    <label>Profile <select id="profile"><option>A</option><option selected>B</option></select></label>
-    <label>Mode <select id="mode"><option value="ptt" selected>ptt</option><option value="open_mic">open_mic</option></select></label>
-    <label><input id="pcm16" type="checkbox"> force pcm16</label>
-    <button id="connect">Connect</button>
-    <button id="disconnect" disabled>Disconnect</button>
-  </div>
-
-  <div class="row">
-    <span class="lamp idle" id="lamp"></span><span id="state">idle</span>
-    <span id="turn" class="hint"></span>
-    <span id="conn" class="hint">disconnected</span>
+  <div class="ribbon">
+    <span class="badge"><span class="lamp idle" id="lamp"></span><span id="state">idle</span><span id="turn"></span></span>
+    <span class="badge" id="gen-badge">gen <strong id="arb-gen">0</strong></span>
+    <span class="badge">floor <strong id="arb-holder">idle</strong></span>
+    <span class="badge ok" id="gate-badge">stale leaks <strong id="gate-leaks">0</strong></span>
+    <span id="conn">disconnected</span>
   </div>
 
   <div class="grid">
     <div>
-      <button id="talk" disabled>Hold to talk (or hold Space)</button>
-      <div class="row" style="margin-top:8px">
-        <input id="text" type="text" placeholder="type a message, Enter to send" disabled>
-        <button id="send" disabled>Send</button>
-      </div>
-      <div class="row">
-        <button id="listen-open" disabled>listen.open</button>
-        <button id="listen-close" disabled>listen.close</button>
-        <span class="hint">open_mic: the client never stops playback on its own; it waits for flush.start</span>
-      </div>
       <div class="panel">
-        <h2>Transcript (stt)</h2>
-        <div id="transcript"></div>
+        <button id="talk" disabled>Hold to talk (or hold Space)</button>
+        <div class="row" style="margin-top:9px; margin-bottom:4px">
+          <input id="text" type="text" placeholder="Type a turn (or send while speaking to trigger barge-in)" disabled>
+          <button id="send" disabled>Send</button>
+        </div>
+        <div class="chips">
+          <button class="chip quick-prompt" data-prompt="现在几点了" disabled>Tool A1: 现在几点了</button>
+          <button class="chip quick-prompt" data-prompt="帮我记一下明天买咖啡" disabled>Write Gate: 记一下买咖啡</button>
+          <button class="chip quick-prompt" data-prompt="继续说下去" disabled>Chat / Barge-in</button>
+        </div>
+        <div class="row" style="margin-top:8px; margin-bottom:0">
+          <button id="listen-open" disabled>listen.open</button>
+          <button id="listen-close" disabled>listen.close</button>
+          <span class="hint">Interrupt mid-speech via Space / Send to inspect generation fencing &amp; context truncation.</span>
+        </div>
       </div>
-      <div class="panel" style="margin-top:12px">
-        <h2>Assistant (shown at playback.started)</h2>
-        <div id="sentences"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>User Transcript (stt)</h2>
+        </div>
+        <div id="transcript"><span class="empty-hint">Connect and speak or click a prompt chip above.</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Assistant Playback &amp; Context Settlement</h2>
+          <span class="hint">rendered strictly on playback.started</span>
+        </div>
+        <div id="sentences"><span class="empty-hint">Sentences appear here only when audio reaches the speaker.</span></div>
+        <div id="truth-diff"></div>
       </div>
     </div>
+
     <div>
       <div class="panel">
-        <h2>Stats</h2>
+        <div class="panel-head">
+          <h2>Turn Latency Waterfall (from T0)</h2>
+          <div class="turn-tabs" id="turn-tabs"></div>
+        </div>
+        <div class="summary-strip">
+          <div class="metric-card"><div class="lbl">Sound-First P50</div><div class="val" id="m-sf">-</div></div>
+          <div class="metric-card"><div class="lbl">Content-First P50</div><div class="val" id="m-cf">-</div></div>
+          <div class="metric-card"><div class="lbl">LLM TTFT P50</div><div class="val" id="m-llm">-</div></div>
+          <div class="metric-card"><div class="lbl">Flush Max</div><div class="val" id="m-flush">-</div></div>
+          <div class="metric-card"><div class="lbl">Barge-Ins</div><div class="val" id="m-barge">0</div></div>
+        </div>
+        <div id="waterfall">
+          <div class="empty-hint">Complete or interrupt a turn to inspect T0 → VAD → LLM → Split → TTS → Tool → First-Audio waterfall.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>va/1 Wire &amp; Buffer Counters</h2></div>
         <dl id="stats"></dl>
       </div>
-      <div class="panel" style="margin-top:12px">
-        <h2>Event log</h2>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Protocol Frame Log</h2></div>
         <div id="log"></div>
       </div>
     </div>

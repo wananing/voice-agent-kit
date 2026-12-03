@@ -18,7 +18,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from vak.audio.codec import FRAME_MS, AudioCodec, make_codec
+from vak.audio.codec import FRAME_MS, AudioCodec, frame_bytes, make_codec
 from vak.core.clock import Clock
 from vak.core.defaults import TurnTimers
 from vak.core.ids import IdGen
@@ -327,8 +327,12 @@ class BaseTransport:
             self._pacer.consumer_dropped_frames += 1
             return False
         assert self._codec_down is not None and self.audio_down is not None, "handshake first"
+        raw_pcm = pcm16
+        fb = frame_bytes(self.audio_down.rate, self.audio_down.frame_ms)
+        if self._codec_down.name == "opus" and 0 < len(raw_pcm) < fb:
+            raw_pcm = raw_pcm + b"\x00" * (fb - len(raw_pcm))
         frame = PacedFrame(
-            payload=self._codec_down.encode(pcm16),
+            payload=self._codec_down.encode(raw_pcm),
             duration_ms=(len(pcm16) // 2) * 1000 // self.audio_down.rate,
             generation=generation,
             turn_id=turn_id,

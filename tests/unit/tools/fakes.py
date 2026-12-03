@@ -135,7 +135,9 @@ class FakeContext:
     def record_assistant_pending(self, turn_id: TurnId, request_id: str, sentence_id: int, text_generated: str, source: str) -> ContextEntry:
         return self._entry(turn_id, Role.ASSISTANT)
 
-    def record_assistant_playback(self, request_id: str, sentence_id: int, state: str, played_ms: int, estimated: bool = False) -> ContextEntry | None:
+    def record_assistant_playback(
+        self, request_id: str, sentence_id: int, state: str, played_ms: int, estimated: bool = False, duration_ms: int | None = None
+    ) -> ContextEntry | None:
         return None
 
     def record_tool_call(self, call: ToolCall) -> ContextEntry:

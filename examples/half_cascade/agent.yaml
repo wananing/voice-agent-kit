@@ -10,7 +10,7 @@ providers:
   audio_llm:
     type: openai_realtime_text
     api_key: "${OPENAI_API_KEY}"
-    model: gpt-4o-realtime-preview
+    model: gpt-realtime
   tts:
     type: openai_tts
     api_key: "${OPENAI_API_KEY}"

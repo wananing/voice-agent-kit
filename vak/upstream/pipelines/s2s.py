@@ -137,7 +137,7 @@ class S2SUpstream(PipelineBase):
                 ev.origin = ResponseOrigin.AUTO_TOOL
             else:
                 ev.origin = ResponseOrigin.SERVER_VAD
-        if ev.origin is ResponseOrigin.CLIENT and self._pending_ref is not None and ev.response_ref is None:
+        if ev.origin is ResponseOrigin.CLIENT and self._pending_ref is not None:
             ref, turn_id = self._pending_ref
             self._pending_ref = None
             ev.response_ref = ref
@@ -212,10 +212,11 @@ class S2SUpstream(PipelineBase):
                 return bad
             injection = caps.get("history.injection") or set()
             mechanism = "init_only" if "init_only" in injection else (sorted(injection)[0] if injection else None)
+            voice = None if init.voice == "default" else init.voice
             self._config = {
                 "instructions": init.instructions,
                 "tools": [asdict(t) for t in init.tools],
-                "voice": init.voice,
+                "voice": voice,
                 "language": init.language,
                 "output_default": init.output_default,
             }
@@ -233,9 +234,19 @@ class S2SUpstream(PipelineBase):
                 # ptt / local endpointing: ask the vendor to turn server detection off (spec 04 P0-2)
                 config["turn_detection"] = init.turn_detection
             self._config_version = init.state_block_version
-            res = await self._with_timeout(
-                self._provider.connect(config), self.timeouts.open_connect_ms, "open_timeout", ErrorScope.SESSION
-            )
+            try:
+                res = await self._with_timeout(
+                    self._provider.connect(config), self.timeouts.open_connect_ms, "open_timeout", ErrorScope.SESSION
+                )
+            except TimeoutError:
+                self._emit_error(ErrorClass.TRANSIENT, "open_timeout", ErrorScope.SESSION)
+                await self._safe_disconnect()
+                return Ack.timeout("open_connect")
+            except Exception as exc:
+                err = self._errors.map(type(exc).__name__, str(exc), scope=ErrorScope.SESSION, session_open=False)
+                self._emit(self._emitter.error(err))
+                await self._safe_disconnect()
+                return Ack.upstream_error(err.error_class, err.raw_code)
             if res is TIMEOUT:
                 await self._safe_disconnect()
                 return Ack.timeout("open_connect")

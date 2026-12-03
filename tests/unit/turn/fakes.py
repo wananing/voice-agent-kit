@@ -202,7 +202,9 @@ class FakeContext:
         self.assistant.append((turn_id, request_id, sentence_id, text_generated))
         return self._entry(turn_id, Role.ASSISTANT, EntrySource.MODEL)
 
-    def record_assistant_playback(self, request_id: str, sentence_id: int, state: str, played_ms: int, estimated: bool = False) -> ContextEntry | None:
+    def record_assistant_playback(
+        self, request_id: str, sentence_id: int, state: str, played_ms: int, estimated: bool = False, duration_ms: int | None = None
+    ) -> ContextEntry | None:
         return None
 
     def record_tool_call(self, call: ToolCall) -> ContextEntry:

@@ -16,7 +16,7 @@ docs/notes/e2e-models.md Q4:
 - Omni does not echo client item ids; errors are matched by message substring.
 
 Config keys: api_key (else $DASHSCOPE_API_KEY), base_url, model
-(default qwen-omni-turbo-realtime), voice, nested_audio_config (Qwen3.8),
+(default qwen3.5-omni-flash-realtime), voice, nested_audio_config (Qwen3.8),
 plus the common keys of `RealtimeSessionBase`.
 """
 
@@ -27,6 +27,7 @@ from typing import Any
 
 from vak.core.clock import Clock
 from vak.core.types import ErrorClass, ErrorReason, ErrorScope
+from vak.upstream.base import ToolDef
 from vak.upstream.providers.realtime_common import CodeEntry, RealtimeSessionBase, rules
 
 _F, _T, _B = ErrorClass.FATAL, ErrorClass.TRANSIENT, ErrorClass.BENIGN
@@ -69,7 +70,7 @@ DASHSCOPE_MESSAGE_RULES = rules(
 class DashScopeRealtime(RealtimeSessionBase):
     provider_name = "dashscope_realtime"
     default_base_url = "wss://dashscope.aliyuncs.com/api-ws/v1/realtime"
-    default_model = "qwen-omni-turbo-realtime"
+    default_model = "qwen3.5-omni-flash-realtime"
     api_key_env = "DASHSCOPE_API_KEY"
     dialect = "beta"
     input_sample_rate = 16000  # dashscope.mjs inputSampleRate
@@ -94,8 +95,40 @@ class DashScopeRealtime(RealtimeSessionBase):
         headers.pop("OpenAI-Beta", None)  # not part of the DashScope dialect
         return headers
 
+    def _encode_tools(self, tools: list[Any]) -> list[dict[str, Any]]:
+        """DashScope Realtime expects nested ChatCompletions tool definitions."""
+        out: list[dict[str, Any]] = []
+        for t in tools:
+            if isinstance(t, ToolDef):
+                out.append(
+                    {
+                        "type": "function",
+                        "function": {"name": t.name, "description": t.description, "parameters": t.params},
+                    }
+                )
+            elif isinstance(t, dict) and "function" not in t and "name" in t:
+                out.append(
+                    {
+                        "type": t.get("type", "function"),
+                        "function": {
+                            "name": t["name"],
+                            "description": t.get("description", ""),
+                            "parameters": t["parameters"] if "parameters" in t else t.get("params", {}),
+                        },
+                    }
+                )
+            else:
+                out.append(t)
+        return out
+
     def _encode_session(self, patch: dict[str, Any]) -> dict[str, Any]:
         s = super()._encode_session(patch)
+        if self._configured:
+            # Mid-session DashScope session.update only mutates instructions/tools;
+            # voice and audio formats are immutable once configured.
+            for k in ("voice", "input_audio_format", "output_audio_format", "audio"):
+                s.pop(k, None)
+            return s
         # DashScope names the raw format "pcm" (dashscope.mjs buildSession)
         if "input_audio_format" in s:
             s["input_audio_format"] = "pcm"

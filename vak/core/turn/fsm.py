@@ -126,6 +126,8 @@ class Turn:
     seg_marks: dict[str, int] = field(default_factory=dict)
     seg: dict[str, int] = field(default_factory=dict)
     seg_response: str | None = None  # only the turn's first requested response is segmented
+    transcript_buf: str = ""
+    transcript_recorded: bool = False
 
     def apply(self, event: TurnEvent) -> TurnState:
         self.state = transition(self.state, event)

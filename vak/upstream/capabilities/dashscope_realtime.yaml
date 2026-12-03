@@ -5,13 +5,13 @@
 # Q4 (E2E). Everything behind a cloud endpoint that no open-source client
 # exercises is `unknown` until `vak probe dashscope_realtime` runs.
 adapter: dashscope_realtime
-upstream: { vendor: alibaba_dashscope, model: "qwen-omni-turbo-realtime", api_version: "openai-realtime beta dialect" }
+upstream: { vendor: alibaba_dashscope, model: "qwen3.5-omni-flash-realtime", api_version: "openai-realtime beta dialect" }
 probed_at: null
 fields:
   # --- turn (§2.2.1) ---
   turn.server_detection_disable:
-    { value: unknown, evidence: unknown,
-      refs: ["E2E Q4: no provider sets turn_detection null to disable; docs say VAD params are not exposed", "P0-2 / P0-11 try turn_detection: null"] }
+    { value: "yes", evidence: doc,
+      refs: ["DashScope Qwen-Omni-Realtime official doc: Manual mode sets turn_detection: null + input_audio_buffer.commit"] }
   turn.segment_only: { value: unknown, evidence: unknown, refs: ["E2E Q4 table: unconfirmed", "P0-2"] }
   turn.server_interrupt_optional: { value: unknown, evidence: unknown, refs: ["P0-2"] }
   turn.server_silence_ms: { value: unknown, evidence: unknown, refs: ["P0-3"] }
@@ -60,10 +60,10 @@ fields:
   # --- truncate / session (§2.2.6-7) ---
   truncate.mode: { value: unknown, evidence: unknown, refs: ["E2E Q4 table: unconfirmed; conversation.item.truncate is sent in the OpenAI dialect, effect needs P0-14"] }
   session.resumption: { value: none, evidence: code_read, refs: ["no handle in QAA; reconnect re-injects packed context"] }
-  session.max_secs: { value: unknown, evidence: unknown, refs: [] }
+  session.max_secs: { value: 7200, evidence: doc, refs: ["DashScope Qwen-Omni-Realtime official doc: 120 minutes max session duration"] }
   session.max_turns_retained: { value: unknown, evidence: unknown, refs: [] }
   session.expiry_notice: { value: "no", evidence: code_read, refs: ["QAA classifies inactivity errors after the fact (isRecoverableRealtimeInactivityError); no advance notice event"] }
-  session.idle_timeout_secs: { value: unknown, evidence: unknown, refs: ["QAA realtime-errors.mjs: inactivity close exists, duration not in code"] }
+  session.idle_timeout_secs: { value: 120, evidence: doc, refs: ["DashScope Qwen-Omni-Realtime official doc: 120 seconds idle disconnect"] }
   session.server_compaction: { value: none, evidence: unknown, refs: [] }
   session.init_ready_signal: { value: ack_event, evidence: code_read, refs: ["session.created then session.updated (QAA completeSessionSetup)"] }
   # --- usage / errors (§2.2.8-9) ---

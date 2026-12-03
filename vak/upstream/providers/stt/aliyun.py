@@ -102,6 +102,7 @@ class AliyunStreamingSTT:
         self._last_partial = ""
         self._start_ms: int | None = None
         self._end_ms: int | None = None
+        self.last_error: str | None = None
 
     # ------------------------------------------------------------------
 
@@ -265,6 +266,7 @@ class AliyunStreamingSTT:
                 log.warning("aliyun_stt: task-finished before finish()")
             return True
         if event == "task-failed":
+            self.last_error = f"aliyun_stt: {header.get('error_code')} {header.get('error_message')}".strip()
             log.warning(
                 "aliyun_stt: task failed: %s %s", header.get("error_code"), header.get("error_message")
             )

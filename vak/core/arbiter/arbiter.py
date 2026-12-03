@@ -291,13 +291,15 @@ class Arbiter:
     def sentence_owner(self, turn_id: TurnId, sentence_id: int) -> str | None:
         return self._sentence_owner.get((turn_id, sentence_id))
 
-    def note_item_text(self, response_id: str | None, item_id: str | None, text: str) -> None:
+    def note_item_text(
+        self, response_id: str | None, item_id: str | None, text: str, *, replace: bool = False
+    ) -> None:
         """Text of an upstream item, for `tts.sentence_start{text}` (spec 01 §2.6). Cascade
         and half-cascade emit `response.sentence` before the item's audio."""
         if response_id is None or item_id is None or not text:
             return
         key = (response_id, item_id)
-        self._item_text[key] = text if key not in self._item_text else self._item_text[key] + text
+        self._item_text[key] = text if (replace or key not in self._item_text) else self._item_text[key] + text
 
     def request_for_response(self, response_id: str) -> str | None:
         return self._by_response.get(response_id)
@@ -971,7 +973,7 @@ class Arbiter:
     # ---------------------------------------------------------------- context
 
     def _notify_pending(self, rec: Request, turn: TurnId | None) -> None:
-        if rec.context_pending_sent or rec.req.context_policy == ContextPolicy.NONE:
+        if rec.context_pending_sent or rec.req.context_policy == ContextPolicy.NONE or rec.req.kind == Kind.CUE:
             return
         c = rec.req.content
         if c.type == ContentType.UPSTREAM_STREAM or not c.text or turn is None:
@@ -981,7 +983,7 @@ class Arbiter:
 
     def _notify_played(self, rec: Request, status: OutputStatus) -> None:
         # spec 02 §2.1 context_policy; one notification per request, retries do not repeat
-        if rec.context_played_sent or rec.req.context_policy == ContextPolicy.NONE:
+        if rec.context_played_sent or rec.req.context_policy == ContextPolicy.NONE or rec.req.kind == Kind.CUE:
             return
         if rec.req.context_policy == ContextPolicy.BEFORE_SPEAK and not rec.context_pending_sent:
             return
@@ -998,10 +1000,33 @@ class Arbiter:
         else:
             state = PlaybackState.SKIPPED
         rec.context_played_sent = True
-        sid = rec.sentences[0].sentence_id if rec.sentences else 0
-        self.context.record_assistant_playback(
-            rec.req.request_id, sid, state.value, rec.played_ms, rec.estimated
-        )
+        if rec.req.content.type != ContentType.UPSTREAM_STREAM or not rec.sentences:
+            total_dur = sum(s.duration_ms for s in rec.sentences)
+            if state == PlaybackState.INTERRUPTED and total_dur > 0:
+                self.context.record_assistant_playback(
+                    rec.req.request_id, 0, state.value, rec.played_ms, rec.estimated, duration_ms=total_dur
+                )
+            else:
+                self.context.record_assistant_playback(
+                    rec.req.request_id, 0, state.value, rec.played_ms, rec.estimated
+                )
+            return
+        last_played_idx = max((i for i, x in enumerate(rec.sentences) if x.played_ms > 0), default=-1)
+        for idx, s in enumerate(rec.sentences):
+            if status == OutputStatus.PLAYED:
+                s_state = PlaybackState.COMPLETED
+            elif s.played_ms > 0:
+                s_state = PlaybackState.COMPLETED if idx < last_played_idx else PlaybackState.INTERRUPTED
+            else:
+                s_state = PlaybackState.SKIPPED
+            if s_state == PlaybackState.INTERRUPTED and s.duration_ms > 0:
+                self.context.record_assistant_playback(
+                    rec.req.request_id, idx, s_state.value, s.played_ms, rec.estimated, duration_ms=s.duration_ms
+                )
+            else:
+                self.context.record_assistant_playback(
+                    rec.req.request_id, idx, s_state.value, s.played_ms, rec.estimated
+                )
 
     # --------------------------------------------------------------- sending
 
@@ -1129,6 +1154,8 @@ class Arbiter:
         if sound_off is not None and rec.first_sound_pending:
             rec.first_sound_pending = False
             self._record_first_sound(rec, now + sound_off)
+            if rec.turn_id is not None:
+                await self.bus.emit("turn.sound_first", turn_id=rec.turn_id, kind=rec.req.kind)
         return True
 
     def _record_first_sound(self, rec: Request, at_ms: int) -> None:
@@ -1243,6 +1270,8 @@ class Arbiter:
                 continue
             if turn not in self._awaiting_tool:
                 self._turn_pending.discard(turn)  # spec 02 §2.6 condition 2
+                if hasattr(self.trace, "mark_complete"):
+                    self.trace.mark_complete(turn, "receipt")
             if turn in self._flushed_turns or turn in self._drained or not self._turn_granted(turn):
                 continue
             self._drained.add(turn)

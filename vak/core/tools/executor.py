@@ -56,6 +56,7 @@ from vak.core.types import (
     ToolSpec,
     TurnId,
     TurnKind,
+    WriteEffect,
 )
 from vak.upstream.base import Upstream, UpstreamEvent
 from vak.upstream.capabilities import Capabilities
@@ -252,6 +253,10 @@ class ToolLayer:
         self._entries[call.call_id] = entry
         self.trace.write(turn_id, {"latency": {"fc_received_at_ms": now}})  # spec 06 §2.4
         self.context.record_tool_call(call)
+        if spec.write and hasattr(self.context, "set_write_effect"):
+            self.context.set_write_effect(
+                call.call_id, WriteEffect(self._dup_key(spec, call.args), executed=False)
+            )
         if event.before_commit and str(turn_id) not in self._committed:
             entry.commit_event = asyncio.Event()
         await self._enqueue_cue(entry)
@@ -433,6 +438,15 @@ class ToolLayer:
         result.alternatives = result.alternatives[: self.params.alternatives_max]
         call.done_at_ms = self.clock.now_ms()
         call.result = result
+        if spec.write and hasattr(self.context, "set_write_effect"):
+            self.context.set_write_effect(
+                call.call_id,
+                WriteEffect(
+                    self._dup_key(spec, call.args),
+                    executed=bool(result.ok),
+                    result_ref=result.summary or None,
+                ),
+            )
         self.trace.write(call.turn_id, {"latency": {"tool_done_at_ms": call.done_at_ms}})  # spec 06 §2.4
         return result
 

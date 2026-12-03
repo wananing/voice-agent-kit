@@ -135,7 +135,7 @@ export class Session {
       ws.close();
     }, 10000);
     if (!this.encoder) this.encoder = new UplinkEncoder(this.upCodec, (bytes, ts) => this.onUplinkPacket(bytes, ts));
-    this.sendNow(P.hello({ profile: this.opts.profile, client: { model: "web", fw: "0.1" }, uplinkCodec: this.upCodec, downlinkCodecs: this.downCodecs, resume }));
+    this.sendNow(P.hello({ profile: this.opts.profile, client: { model: "web", fw: "0.1", telemetry: true }, uplinkCodec: this.upCodec, downlinkCodecs: this.downCodecs, resume }));
     this.log("info", resume ? `hello (resume ${resume.session_id}, tx ${resume.last_tx_seq}, rx ${resume.last_rx_seq})` : "hello");
   }
 
@@ -486,6 +486,7 @@ export class Session {
     },
 
     "tts.start"(m) {
+      this.disarmLinkTimer(m.turn_id);
       let t = this.turns.get(m.turn_id);
       if (!t) {
         t = this.newTurn("event", "committed");
@@ -572,6 +573,14 @@ export class Session {
 
     cmd(m) {
       this.send(P.cmdResult(m.id, false, "unsupported")); // caps.commands is empty
+    },
+
+    "arbiter.state"(m) {
+      this.emit("arbiter.state", m);
+    },
+
+    "trace.turn"(m) {
+      this.emit("trace.turn", m);
     },
   };
 

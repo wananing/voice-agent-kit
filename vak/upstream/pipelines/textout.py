@@ -70,6 +70,7 @@ class _ActiveResponse:
     audio: bool
     task: asyncio.Task[None] | None = None
     sentences: list[str] = field(default_factory=list)
+    sentence_ms: dict[int, int] = field(default_factory=dict)
     text: str = ""
     audio_ms: int = 0
     audio_emitted: bool = False
@@ -362,6 +363,8 @@ class TextOutPipeline(PipelineBase):
             delta: LLMDelta = res  # type: ignore[assignment]
             while True:
                 if rid in self._cancelled:
+                    if ar.assistant_msg is None:
+                        self._record_assistant(ar)
                     return
                 if delta.tool_call is not None:
                     # rule 10: reported as soon as the arguments are complete, before any TTS of later text
@@ -388,6 +391,8 @@ class TextOutPipeline(PipelineBase):
                 idx += 1
             await self._end_speech(ar)
             if rid in self._cancelled:
+                if ar.assistant_msg is None:
+                    self._record_assistant(ar)
                 return
             self._record_assistant(ar)
             self._finish_response(rid, ResponseStatus.COMPLETED, self._modality(ar))
@@ -519,6 +524,7 @@ class TextOutPipeline(PipelineBase):
                     return
                 dur = duration_ms(chunk.pcm16, chunk.sample_rate)
                 ar.audio_ms += dur
+                ar.sentence_ms[synth.idx] = ar.sentence_ms.get(synth.idx, 0) + dur
                 ar.audio_emitted = True
                 self._emit(
                     self._emitter.audio_delta(
@@ -602,6 +608,7 @@ class TextOutPipeline(PipelineBase):
                     )
                 dur = duration_ms(chunk.pcm16, chunk.sample_rate)
                 ar.audio_ms += dur
+                ar.sentence_ms[idx] = ar.sentence_ms.get(idx, 0) + dur
                 ar.audio_emitted = True
                 self._emit(
                     self._emitter.audio_delta(
@@ -684,8 +691,24 @@ class TextOutPipeline(PipelineBase):
                 return Ack.success(local_only=True)  # only monotonically smaller values are applied
             self._truncated[(ar.response_id, idx)] = audio_end_ms
             if played_text is None:
-                kept = ar.sentences[:idx] + ([ar.sentences[idx]] if audio_end_ms > 0 else [])
-                played_text = " ".join(kept)
+                kept = list(ar.sentences[:idx])
+                if audio_end_ms > 0:
+                    s_text = ar.sentences[idx]
+                    s_dur = ar.sentence_ms.get(idx, 0)
+                    if s_dur > 0:
+                        n_chars = min(len(s_text), max(1, round(len(s_text) * audio_end_ms / s_dur)))
+                        kept.append(s_text[:n_chars])
+                    else:
+                        kept.append(s_text)
+                out = ""
+                for part in kept:
+                    if not part:
+                        continue
+                    if out and out[-1].isascii() and part[0].isascii():
+                        out += " " + part
+                    else:
+                        out += part
+                played_text = out
             if ar.assistant_msg is not None:
                 ar.assistant_msg.content = played_text
             return Ack.success(local_only=True)

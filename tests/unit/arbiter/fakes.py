@@ -131,7 +131,7 @@ class FakeContext:
         self.pending.append((turn_id, request_id, sentence_id, text_generated, source))
         return None  # type: ignore[return-value]
 
-    def record_assistant_playback(self, request_id, sentence_id, state, played_ms, estimated=False):
+    def record_assistant_playback(self, request_id, sentence_id, state, played_ms, estimated=False, duration_ms=None):
         self.playback.append((request_id, sentence_id, state, played_ms, estimated))
         return None
 

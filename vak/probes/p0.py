@@ -207,7 +207,15 @@ class _Session:
 async def _open(ctx: ProbeContext, trace_id: str, init: SessionInit | None = None, **factory_kw: Any) -> _Session:
     up = await ctx.upstream_factory(**factory_kw)
     s = _Session(ctx, up, trace_id)
-    ack = await up.open(init or ctx.session_init(tools=factory_kw.get("tools", []), history=factory_kw.get("history", [])))
+    if init is None:
+        init_kw: dict[str, Any] = {
+            "tools": factory_kw.get("tools", []),
+            "history": factory_kw.get("history", []),
+        }
+        if "turn_detection" in factory_kw:
+            init_kw["turn_detection"] = factory_kw["turn_detection"]
+        init = ctx.session_init(**init_kw)
+    ack = await up.open(init)
     if not ack.ok:
         await s.close()
         raise RuntimeError(f"{trace_id}: open failed: {ack.code} {ack.detail}")

@@ -9,11 +9,13 @@ voice: default
 providers:
   stt:
     type: mock
-    transcript: 今天天气怎么样
+    transcript: 现在几点了
   llm:
     type: mock
+    chunk_delay_ms: 60
   tts:
     type: mock
+    chunk_delay_ms: 40
 
 persona: persona.yaml
 state_schema: state_schema.yaml

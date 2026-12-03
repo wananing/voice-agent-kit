@@ -116,6 +116,7 @@ class AliyunStreamingTTS:
         if self.sample_rate not in SAMPLE_RATES:
             raise ProviderConfigError(f"aliyun_tts: sample_rate must be one of {SAMPLE_RATES}")
         self.url: str = str(cfg(config, "url", DEFAULT_URL))
+        self._timeout_s: float = float(cfg(config, "timeout_s", 30.0))
         self._idle: list[tuple[Any, float]] = []  # (connection, monotonic time returned)
         self._busy: set[Any] = set()
         self._stopped: set[str] = set()
@@ -168,7 +169,7 @@ class AliyunStreamingTTS:
     async def _ws_connect(self, url: str, headers: dict[str, str]) -> Any:
         from websockets.asyncio.client import connect
 
-        return await connect(url, additional_headers=headers, max_size=None)
+        return await connect(url, additional_headers=headers, max_size=None, open_timeout=10.0)
 
     @staticmethod
     def _is_open(ws: Any) -> bool:
@@ -260,7 +261,8 @@ class AliyunStreamingTTS:
             try:
                 await ws.send(json.dumps(self.run_task_message(task_id), ensure_ascii=False))
                 while True:
-                    raw = await ws.recv()
+                    async with asyncio.timeout(self._timeout_s):
+                        raw = await ws.recv()
                     if isinstance(raw, bytes | bytearray):
                         continue  # no audio before task-started
                     event, header = self._event(raw)
@@ -276,7 +278,8 @@ class AliyunStreamingTTS:
 
                 carry = b""
                 while True:
-                    raw = await ws.recv()
+                    async with asyncio.timeout(self._timeout_s):
+                        raw = await ws.recv()
                     if request_id in self._stopped:
                         if not isinstance(raw, bytes | bytearray) and self._event(raw)[0] == "task-finished":
                             state = "finished"  # nothing left to drain

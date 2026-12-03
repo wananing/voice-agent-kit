@@ -13,8 +13,8 @@ fields:
     { value: "yes", evidence: code_read,
       refs: ["PC-B §3.1 (turn_detection=False)", "LK-B §3.1 (turn_detection: null)", "openai-realtime-agents/src/app/App.tsx:274-276 PTT sets turn_detection null"] }
   turn.segment_only:
-    { value: partial, evidence: code_read,
-      refs: ["PC-B §3.3 (semantic_vad has create_response/interrupt_response; server_vad unconfirmed)", "LK-B §3.2 (create_response=False)"] }
+    { value: "yes", evidence: doc,
+      refs: ["OpenAI Realtime GA API reference: both server_vad and semantic_vad support create_response: false and interrupt_response: false", "PC-B §3.3", "LK-B §3.2"] }
   turn.server_interrupt_optional:
     { value: "yes", evidence: code_read, refs: ["LK-B §3.2 (interrupt_response=False warning)", "PC-B §3.3"] }
   turn.server_silence_ms:
@@ -65,7 +65,7 @@ fields:
   # --- truncate / session (§2.2.6-7) ---
   truncate.mode: { value: audio_ms, evidence: code_read, refs: ["ORA Q4 (SDK websocket interrupt -> conversation.item.truncate audio_end_ms)", "LK-B §6"] }
   session.resumption: { value: none, evidence: code_read, refs: ["spec 04 §2.3 table B: no handle"] }
-  session.max_secs: { value: unknown, evidence: unknown, refs: ["KM 2.10: LiveKit's 20 min is plugin policy, not the upstream limit"] }
+  session.max_secs: { value: 3600, evidence: doc, refs: ["OpenAI Realtime GA API reference: max session duration increased from 30 min (beta) to 60 min (3600 s)"] }
   session.max_turns_retained: { value: unknown, evidence: unknown, refs: [] }
   session.expiry_notice: { value: "no", evidence: code_read, refs: ["no go_away-style event in the protocol"] }
   session.idle_timeout_secs: { value: unknown, evidence: unknown, refs: [] }

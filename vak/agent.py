@@ -196,8 +196,6 @@ class Agent:
             out["tts"] = self._make("tts", p.tts)
         if p.local_tts is not None:
             out["local_tts"] = self._make("tts", p.local_tts)
-        if p.audio_llm is not None:
-            out["audio_llm"] = self._make("audio_llm", p.audio_llm)
         return out
 
     def _make(self, kind: str, pc: ProviderConfig, **kw: Any) -> Any:
@@ -230,9 +228,10 @@ class Agent:
             stt_cfg = p.stt
             providers = {"stt_factory": lambda: self._make("stt", stt_cfg), "llm": shared["llm"], "tts": shared["tts"]}
         elif cfg.pipeline is Pipeline.HALF_CASCADE:
+            assert p.audio_llm is not None
             side = p.side_stt
             providers = {
-                "audio_llm": shared["audio_llm"],
+                "audio_llm": self._make("audio_llm", p.audio_llm),
                 "tts": shared["tts"],
                 "side_stt_factory": (lambda: self._make("stt", side)) if side is not None else None,
             }

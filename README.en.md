@@ -4,13 +4,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
-![Tests](https://img.shields.io/badge/tests-1055%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-1066%20py%20%2B%2021%20js%20passing-brightgreen.svg)
 
-**A runtime for real-time voice agents, implemented against written contracts.** voice-agent-kit (Python package `vak`) provides turn-taking, barge-in handling, output arbitration, tool-call closure, session reconstruction and tracing. Developers supply a persona, tool functions and an `agent.yaml`. The same agent runs on four pipeline architectures: cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S) and native full-duplex. Changing the pipeline requires no change to the device protocol or to application code.
+**A contract-driven runtime and benchmarking toolkit for real-time voice agents.** voice-agent-kit (Python package `vak`) implements turn-taking (`va/1`), generation-fenced barge-in flushing, output arbitration, 6-state tool-call closure, session reconstruction, and per-stage latency tracing. Developers supply a persona, async tool functions, and an `agent.yaml`. The same agent runs unchanged across all four pipeline architectures: cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S), and native full-duplex.
 
-> **Status: v0.1.** All four pipelines are implemented and covered by 1055 automated tests. Integrations with Volcengine, Aliyun, OpenAI, Deepgram, AssemblyAI and other vendors are in place but **have not yet been validated against live services**. See [Status and limitations](#status-and-limitations).
->
-> The documentation under `docs/` is written in Chinese. Code, docstrings and comments are in English.
+Even if your stack runs on LiveKit Agents or Pipecat, you can use `vak bench` and `vak probe` standalone to benchmark per-stage cloud latencies and empirically probe S2S WebSocket capabilities on your own network.
+
+> Detailed design specs under `docs/` are written in Chinese; [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) provides an [English overview](https://github.com/wananing/voice-agent-handbook/blob/master/README.en.md), and all source code, docstrings, and comments in `vak` are in English.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
@@ -105,15 +105,41 @@ The [first-audio lab guide](docs/first-audio-lab.md) describes how to measure ea
 
 ## Quick start
 
+### 1. Zero API keys: Live Browser Waterfall & Arbiter Inspector
+
 ```bash
 git clone https://github.com/wananing/voice-agent-kit && cd voice-agent-kit
 uv sync --extra dev
-uv run vak new my_agent --pipeline cascade --profile A      # default configuration; no API key required
-uv run vak run my_agent/agent.yaml                           # open http://localhost:8765/ and hold the button to speak
-uv run vak trace summarize my_agent/traces/*.jsonl           # first-audio P50 / P90 and per-stage latency
+uv run vak run examples/playground/agent.yaml
+# Open http://localhost:8765/ in your browser.
+# Click a prompt chip or hold Space to speak, then interrupt mid-sentence to inspect:
+# - Live millisecond latency waterfall (T0 → VAD → LLM → Split → TTS → Tool → Sound/Content-First)
+# - Arbiter generation fencing (gen +1), zero-leak safety counters, and text_generated vs. text_presented truncation
 ```
 
-There are two ways to switch to real vendors: regenerate the project with a preset (for example `--providers volcengine`), or edit `providers:` in `agent.yaml`. A complete walkthrough is in [docs/getting-started.md](docs/getting-started.md).
+### 2. Standalone CLI: Cloud Latency Benchmark (`vak bench`) & S2S Prober (`vak probe`)
+
+```bash
+# Instant offline preview against in-process mock providers (no API keys)
+uv run vak bench --mock --runs 2
+uv run vak probe mock -n 2 --items P0-1,P0-2,P0-4,P0-8
+
+# Benchmark real cloud providers auto-detected from environment variables
+OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 3 --site "us-west"
+
+# Run P0 protocol capability probes against a live S2S upstream
+OPENAI_API_KEY=sk-... uv run vak probe openai_realtime --items P0-1,P0-2 -n 5 --out ./openai_probed.yaml
+```
+
+### 3. Scaffold Your Own Agent
+
+```bash
+uv run vak new my_agent --pipeline cascade --profile A      # default mock; pass --providers cloud|volcengine|aliyun
+uv run vak run my_agent/agent.yaml
+uv run vak trace summarize my_agent/traces/*.jsonl           # first-audio P50 / P90 and per-stage breakdown
+```
+
+A complete walkthrough is in [docs/getting-started.md](docs/getting-started.md).
 
 ## Pipelines
 
@@ -188,29 +214,27 @@ The design decisions derive from an analysis of 28 open-source voice projects, i
 
 ## Status and limitations
 
-- **Verified**:
-  - 1055 Python tests and 17 Node tests for the browser client pass.
-  - All four pipelines are covered for complete turns, barge-in, text turns, open-mic endpointing and WebSocket resumption.
-  - All four pipelines pass a shared upstream conformance suite.
-- **Not yet validated on live services**:
-  - Vendor providers are covered by protocol-level tests only and have not been run against live services.
-  - No P0 probe has been run against a live upstream, so key capability fields remain `code_read` or `unknown`.
-  - Open items for each provider are listed in [docs/providers.md](docs/providers.md).
-- **Not yet calibrated**: parameters marked in the specifications as "suggested value, requires measurement".
+- **Verified (contract & protocol test suites)**:
+  - **1066 Python tests and 21 Node tests** for the browser client pass with zero Ruff warnings.
+  - All four pipelines cover complete turns, barge-in truncation, 6-state tool closure, text turns, open-mic endpointing, and 30 s WebSocket resumption, and pass a shared upstream conformance suite.
+  - OpenAI Realtime GA (single-element `output_modalities`, `max_output_tokens`, tool-output echo correlation) and DashScope Qwen-Omni Realtime (nested function schemas, `turn_detection: null` manual commit) are aligned and covered by protocol regression tests.
+- **Live-network benchmarks depend on your region**:
+  - The repository intentionally avoids shipping unattributed benchmark claims; run `vak bench` and `vak probe` on your target deployment network to collect empirical P50/P90s and capability flags (details in [docs/providers.md](docs/providers.md)).
+- **Not yet calibrated**: timeout and threshold constants marked in the specifications as suggested defaults pending field calibration.
 - **Not yet implemented**:
   - Speculative generation in open-mic mode.
-  - First-chunk streaming for self-hosted CosyVoice (its official server does not enable streaming).
-  - Token-level input for `aliyun_tts`.
+  - First-chunk streaming for self-hosted CosyVoice (its official FastAPI server does not enable `stream=True`).
+  - Token-level text streaming for `aliyun_tts`.
   - WebRTC transport.
 
-At this stage, the most valuable contributions are measurements from real upstreams, such as `vak bench` output, probe results or traces, accompanied by a description of the network conditions.
+Contributions of `vak bench` reports, `vak probe` results, or anonymized traces with network/region metadata are especially welcome.
 
 ## Contributing
 
 Please read [docs/contributing.md](docs/contributing.md) first. Before submitting changes, run:
 
 ```bash
-uv run pytest -q && uv run ruff check vak tests && node --test clients/web/
+uv run pytest -q && uv run ruff check vak tests && node --test clients/web/*.test.mjs
 ```
 
 None of these checks requires network access or API keys.
