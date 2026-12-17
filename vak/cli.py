@@ -1,4 +1,4 @@
-"""`vak` command line: new | run | probe | trace | eval."""
+"""`vak` command line: new | run | bridge | probe | trace | eval | bench."""
 
 from __future__ import annotations
 
@@ -8,7 +8,18 @@ import shutil
 import sys
 from pathlib import Path
 
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "agent"
+
+def _resolve_asset_dir(*rel: str) -> Path:
+    here = Path(__file__).resolve()
+    for root in (here.parent.parent, here.parent):  # repo checkout, then installed wheel (vak/*)
+        candidate = root.joinpath(*rel)
+        if candidate.is_dir():
+            return candidate
+    return here.parent.parent.joinpath(*rel)
+
+
+TEMPLATE_DIR = _resolve_asset_dir("templates", "agent")
+PLAYGROUND_DIR = _resolve_asset_dir("examples", "playground")
 
 PROVIDER_BLOCKS: dict[str, dict[str, str]] = {
     "cascade": {
@@ -170,11 +181,35 @@ def cmd_new(args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     from vak.agent import Agent
 
-    agent = Agent.from_yaml(args.config)
+    cfg_path = Path(args.config) if args.config else (PLAYGROUND_DIR / "agent.yaml")
+    agent = Agent.from_yaml(cfg_path)
+    if args.config is None and "site-packages" in str(cfg_path.resolve()):
+        agent.config.server.trace_dir = str(Path.cwd() / "traces")
     if args.port:
         agent.config.server.port = args.port
     try:
         asyncio.run(agent.serve())
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+def cmd_bridge(args: argparse.Namespace) -> int:
+    from vak.agent import Agent
+    from vak.bridge.xiaozhi import XiaozhiGateway
+
+    cfg_path = Path(args.config) if args.config else (PLAYGROUND_DIR / "agent.yaml")
+    agent = Agent.from_yaml(cfg_path)
+    if args.config is None and "site-packages" in str(cfg_path.resolve()):
+        agent.config.server.trace_dir = str(Path.cwd() / "traces")
+    gw = XiaozhiGateway(
+        agent.parts,
+        host=args.host,
+        port=args.port,
+        downlink_rate=args.downlink_rate,
+    )
+    try:
+        asyncio.run(gw.serve())
     except KeyboardInterrupt:
         pass
     return 0
@@ -273,6 +308,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
         config=args.config,
         stages=args.only,
         out=args.out,
+        export_md=args.export_md,
         site=args.site,
         runs=args.runs,
         audio=args.audio,
@@ -292,10 +328,18 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--providers", help="preset: mock | cloud | selfhost_zh | volcengine | aliyun | openai | dashscope | moshi")
     n.set_defaults(fn=cmd_new)
 
-    r = sub.add_parser("run", help="run the gateway for an agent.yaml")
-    r.add_argument("config")
+    r = sub.add_parser("run", help="run the gateway for an agent.yaml (defaults to built-in playground)")
+    r.add_argument("config", nargs="?", help="path to agent.yaml (omit to launch zero-key playground)")
     r.add_argument("--port", type=int)
     r.set_defaults(fn=cmd_run)
+
+    br = sub.add_parser("bridge", help="run a hardware / telephony protocol bridge (e.g. xiaozhi ESP32)")
+    br.add_argument("protocol", choices=["xiaozhi"], help="external device protocol to terminate")
+    br.add_argument("config", nargs="?", help="path to agent.yaml (omit to use built-in playground)")
+    br.add_argument("--host", default="0.0.0.0")
+    br.add_argument("--port", type=int, default=8000)
+    br.add_argument("--downlink-rate", type=int, choices=[16000, 24000], default=16000)
+    br.set_defaults(fn=cmd_bridge)
 
     pr = sub.add_parser("probe", help="run P0 capability probes against an upstream and write back capabilities")
     pr.add_argument("provider", help="provider type name, 'mock', or 'config' to use agent.yaml's s2s provider")
@@ -326,6 +370,12 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--mock", action="store_true", help="run an instant offline benchmark on in-process mock providers")
     b.add_argument("--site", help="where the test ran (city / ISP / cloud region); recorded in the report")
     b.add_argument("--out", help="write the full JSON report here")
+    b.add_argument(
+        "--export-md",
+        nargs="?",
+        const="-",
+        help="export PR-ready Markdown for BENCHMARKS.md (omit path or pass '-' for stdout)",
+    )
     b.set_defaults(fn=cmd_bench)
     return p
 

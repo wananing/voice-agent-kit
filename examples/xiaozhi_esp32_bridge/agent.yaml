@@ -1,0 +1,36 @@
+# 小智 ESP32（78/xiaozhi-esp32）硬件桥接示例配置。
+# 默认使用百炼（阿里云 DashScope）流式级联，也可将 providers 切换为火山引擎（volcengine）、
+# OpenAI Realtime S2S 或本地 FunASR + vLLM + CosyVoice（见 examples/ptt_cascade_zh/agent.yaml）。
+name: xiaozhi_esp32_bridge
+profile: B
+mode: ptt
+pipeline: cascade
+language: zh
+voice: default
+
+providers:
+  stt:
+    type: aliyun_stt
+    api_key: "${DASHSCOPE_API_KEY}"
+  llm:
+    type: bailian
+    api_key: "${DASHSCOPE_API_KEY}"
+    model: "${LLM_MODEL:-qwen-flash}"
+  tts:
+    type: aliyun_tts
+    api_key: "${DASHSCOPE_API_KEY}"
+    model: cosyvoice-v2
+    voice: longxiaochun_v2
+
+persona: persona.yaml
+state_schema: state_schema.yaml
+tools: tools
+cues: cues
+
+server:
+  host: 0.0.0.0
+  port: 8765
+  serve_web_client: true
+  trace_dir: traces
+
+tuning: {}

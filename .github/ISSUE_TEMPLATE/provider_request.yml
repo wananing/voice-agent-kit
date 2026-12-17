@@ -1,0 +1,30 @@
+name: "新增 / 探测上游厂商适配 (Provider / Probe Request)"
+description: "请求或认领一个新的 STT / LLM / TTS / S2S / 全双工 Provider，或提交 `vak probe` 实测能力声明"
+title: "[Provider] <厂商 / 模型名> (<stt|llm|tts|s2s|full_duplex>)"
+labels: ["provider", "help wanted"]
+body:
+  - type: dropdown
+    id: stage
+    attributes:
+      label: "Provider 类型"
+      options:
+        - "Streaming STT"
+        - "LLM (OpenAI-compatible or custom)"
+        - "Streaming TTS"
+        - "Realtime S2S"
+        - "Native Full-Duplex"
+        - "Hardware / Telephony Bridge (ESP32, SIP, WebRTC)"
+    validations:
+      required: true
+  - type: input
+    id: docs_url
+    attributes:
+      label: "官方文档或协议链接"
+      placeholder: "https://..."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "流式协议要点 / `vak probe` 输出（可选）"
+      placeholder: "采样率、鉴权方式、是否支持双向流式输入或静默工具收口..."

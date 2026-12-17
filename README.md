@@ -2,9 +2,11 @@
 
 中文 · [English](README.en.md)
 
+[![Live Demo](https://img.shields.io/badge/demo-%E5%85%8D%E5%AE%89%E8%A3%85%E6%89%93%E6%96%AD%E4%B8%8E%E7%80%91%E5%B8%83%E6%B5%81%E9%9D%A2%E6%9D%BF-0969da.svg)](https://wananing.github.io/voice-agent-kit/?demo=1)
+[![Latency Leaderboard](https://img.shields.io/badge/benchmarks-%E4%BA%91%E5%8E%82%E5%95%86%E5%AE%9E%E6%B5%8B%E5%BB%B6%E8%BF%9F%E6%A6%9C-d97706.svg)](BENCHMARKS.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
-![Tests](https://img.shields.io/badge/tests-1066%20py%20%2B%2021%20js%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-1072%20py%20%2B%2023%20js%20passing-brightgreen.svg)
 
 **基于成文契约实现的实时语音 agent 运行时与评测工具包。** voice-agent-kit（Python 包名 `vak`）内置了设备回合协议（`va/1`）、打断与代际冲刷、输出仲裁、工具调用六态收口、会话重建与分段延迟 trace。开发者只需编写人设、工具函数和 `agent.yaml`，同一个 agent 即可运行在四种链路形态上：级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工，切换链路无需改动设备端或业务代码。
 
@@ -103,33 +105,43 @@ async def add_note(item: str) -> dict:
 
 ## 快速开始
 
-### 1. 零 API Key：浏览器实时瀑布流与打断仲裁面板
+### 1. 零 API Key：免安装在线 Demo 或一行命令启动本地瀑布流面板
+
+- **免安装在浏览器直接体验**：打开 **[交互式打断仲裁与延迟瀑布流面板](https://wananing.github.io/voice-agent-kit/?demo=1)**（点击多句播报后按 `⚡ Interrupt Now` 或空格打断，观察 `Arbiter gen +1` 与 `text_generated` vs `text_presented` 精确截断）。
+- **本地启动真实 Python 网关**（支持 `uv` 或 `Docker`）：
 
 ```bash
 git clone https://github.com/wananing/voice-agent-kit && cd voice-agent-kit
 uv sync --extra dev
-uv run vak run examples/playground/agent.yaml
+uv run vak run
+# 或使用 Docker：docker compose -f docker-compose.selfhost.yml up vak-playground
 # 浏览器打开 http://localhost:8765/
-# 点击预设问题或按住空格说话，中途打断即可实时观察：
-# - T0 → VAD → LLM → 切句 → TTS → 工具调用的毫秒级延迟瀑布流
-# - Arbiter 代际递增（gen +1）、旧帧拦截计数与上下文截断对比（text_generated vs text_presented）
 ```
 
-### 2. 独立命令行工具：实测延迟（`vak bench`）与探测上游能力（`vak probe`）
+### 2. 独立命令行工具：实测延迟（`vak bench` 公开榜单）与探测上游能力（`vak probe`）
 
 ```bash
 # 离线预览测速与 P0 协议探针输出（无需任何密钥）
-uv run vak bench --mock --runs 2
+uv run vak bench --mock --runs 2 --export-md -
 uv run vak probe mock -n 2 --items P0-1,P0-2,P0-4,P0-8
 
-# 真实网络测速：自动识别环境变量中已配置的厂商（OPENAI_API_KEY / DASHSCOPE_API_KEY / ARK_API_KEY 等）
-OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 3 --site "上海 电信"
+# 真实网络测速并导出 PR 表格提交至 BENCHMARKS.md 公开延迟排行榜
+OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 5 --site "上海 电信" --export-md bench_pr.md
 
 # 对真实 S2S 上游运行 P0 能力探针并写回 capability 声明
 OPENAI_API_KEY=sk-... uv run vak probe openai_realtime --items P0-1,P0-2 -n 5 --out ./openai_probed.yaml
 ```
 
-### 3. 生成自己的 Agent 项目
+### 3. 硬件开发板直连：小智 ESP32（`78/xiaozhi-esp32`）协议兼容网关
+
+无需重刷 ESP32 固件，直接把小智开发板的 OTA 地址指向 `http://<本机IP>:8000/xiaozhi/ota/`（或 WebSocket `ws://<本机IP>:8000/xiaozhi/v1/`），即可获得打断后上下文精确截断、60 ms 步进防丢包限速与六态工具收口（详见 [`examples/xiaozhi_esp32_bridge/`](examples/xiaozhi_esp32_bridge/README.md)）：
+
+```bash
+uv sync --extra opus
+DASHSCOPE_API_KEY=sk-... uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml --port 8000
+```
+
+### 4. 生成自己的 Agent 项目
 
 ```bash
 uv run vak new my_agent --pipeline cascade --profile A      # 默认 mock，可用 --providers volcengine|aliyun|cloud 切换
@@ -176,7 +188,8 @@ uv run vak trace summarize my_agent/traces/*.jsonl           # 汇总首音 P50 
 | 命令 | 功能 |
 |---|---|
 | `vak new` | 从模板生成 agent 项目 |
-| `vak run` | 启动 WebSocket 网关，并提供浏览器参考客户端 |
+| `vak run` | 启动 WebSocket 网关，并提供浏览器参考客户端（省略参数直接启动离线 Playground） |
+| `vak bridge xiaozhi` | 启动兼容 `xiaozhi-esp32` 固件协议的 WebSocket + OTA 硬件桥接网关 |
 | `vak probe` | 对 S2S 上游运行 P0 能力探针，并将结果写回能力声明 |
 | `vak trace check / summarize` | 校验 trace，统计首音及分段耗时 |
 | `vak eval l0 / l1` | 决策层与对话层评测 |

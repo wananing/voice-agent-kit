@@ -1,0 +1,24 @@
+name: "Bug 报告 (Runtime / Protocol / Bridge)"
+description: "报告回合状态机、输出仲裁、工具收口、上游适配或硬件桥接中的问题"
+title: "[Bug] <模块>: <问题简述>"
+labels: ["bug"]
+body:
+  - type: input
+    id: pipeline
+    attributes:
+      label: "链路形态与交互模式"
+      placeholder: "例如 cascade + ptt / s2s (openai_realtime) + open_mic / xiaozhi_esp32_bridge"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: "复现步骤与配置"
+      placeholder: "1. 运行 `uv run vak run ...`\n2. 在出声中途打断...\n3. 观察到 trace / 日志报错..."
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: "相关 Trace 记录或错误堆栈（请脱敏 API Key）"
+      render: shell

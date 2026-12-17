@@ -1,0 +1,60 @@
+# 一键部署 voice-agent-kit：支持零 Key 体验面板、本地全开源中文级联（FunASR + vLLM/Ollama + CosyVoice）及小智 ESP32 硬件桥接
+#
+# 用法 1（零配置启动离线打断与延迟瀑布流面板 -> http://localhost:8765）：
+#   docker compose -f docker-compose.selfhost.yml up vak-playground
+#
+# 用法 2（对接局域网 / 本机已部署的 FunASR + OpenAI 兼容 LLM + CosyVoice）：
+#   FUNASR_URL=ws://host.docker.internal:10095 \
+#   LLM_BASE_URL=http://host.docker.internal:11434/v1 \
+#   LLM_MODEL=qwen2.5:7b \
+#   COSYVOICE_URL=http://host.docker.internal:50000 \
+#   docker compose -f docker-compose.selfhost.yml --profile selfhost up
+#
+# 用法 3（启动小智 ESP32 固件协议兼容网关 -> ws://<宿主机局域网IP>:8000/xiaozhi/v1/）：
+#   docker compose -f docker-compose.selfhost.yml --profile xiaozhi up
+
+services:
+  vak-playground:
+    build: .
+    ports:
+      - "8765:8765"
+    command: ["uv", "run", "--no-sync", "vak", "run", "examples/playground/agent.yaml"]
+
+  vak-selfhost-zh:
+    build: .
+    profiles: ["selfhost"]
+    ports:
+      - "8765:8765"
+    environment:
+      FUNASR_URL: "${FUNASR_URL:-ws://host.docker.internal:10095}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-http://host.docker.internal:11434/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-EMPTY}"
+      LLM_MODEL: "${LLM_MODEL:-qwen2.5:7b}"
+      COSYVOICE_URL: "${COSYVOICE_URL:-http://host.docker.internal:50000}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["uv", "run", "--no-sync", "vak", "run", "examples/ptt_cascade_zh/agent.yaml"]
+
+  vak-xiaozhi-bridge:
+    build: .
+    profiles: ["xiaozhi"]
+    ports:
+      - "8000:8000"
+    environment:
+      DASHSCOPE_API_KEY: "${DASHSCOPE_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      VOLC_ASR_APP_KEY: "${VOLC_ASR_APP_KEY:-}"
+      VOLC_ASR_ACCESS_KEY: "${VOLC_ASR_ACCESS_KEY:-}"
+      ARK_API_KEY: "${ARK_API_KEY:-}"
+    command:
+      [
+        "uv",
+        "run",
+        "--no-sync",
+        "vak",
+        "bridge",
+        "xiaozhi",
+        "${XIAOZHI_AGENT_CONFIG:-examples/xiaozhi_esp32_bridge/agent.yaml}",
+        "--port",
+        "8000",
+      ]

@@ -2,9 +2,11 @@
 
 [中文](README.md) · English
 
+[![Live Demo](https://img.shields.io/badge/demo-Interactive%20Barge--in%20%26%20Waterfall-0969da.svg)](https://wananing.github.io/voice-agent-kit/?demo=1)
+[![Latency Leaderboard](https://img.shields.io/badge/benchmarks-Community%20Leaderboard-d97706.svg)](BENCHMARKS.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
-![Tests](https://img.shields.io/badge/tests-1066%20py%20%2B%2021%20js%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-1072%20py%20%2B%2023%20js%20passing-brightgreen.svg)
 
 **A contract-driven runtime and benchmarking toolkit for real-time voice agents.** voice-agent-kit (Python package `vak`) implements turn-taking (`va/1`), generation-fenced barge-in flushing, output arbitration, 6-state tool-call closure, session reconstruction, and per-stage latency tracing. Developers supply a persona, async tool functions, and an `agent.yaml`. The same agent runs unchanged across all four pipeline architectures: cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S), and native full-duplex.
 
@@ -105,33 +107,43 @@ The [first-audio lab guide](docs/first-audio-lab.md) describes how to measure ea
 
 ## Quick start
 
-### 1. Zero API keys: Live Browser Waterfall & Arbiter Inspector
+### 1. Zero API keys: Zero-Install Browser Demo or Local Gateway
+
+- **Try directly in your browser (no install)**: Open the **[Interactive Barge-in & Turn Waterfall Demo](https://wananing.github.io/voice-agent-kit/?demo=1)** — trigger a multi-sentence reply and click `⚡ Interrupt Now` (or press Space) mid-speech to inspect generation fencing (`gen +1`) and `text_generated` vs. `text_presented` history truncation.
+- **Run the Python gateway locally** (`uv` or `Docker`):
 
 ```bash
 git clone https://github.com/wananing/voice-agent-kit && cd voice-agent-kit
 uv sync --extra dev
-uv run vak run examples/playground/agent.yaml
+uv run vak run
+# Or with Docker: docker compose -f docker-compose.selfhost.yml up vak-playground
 # Open http://localhost:8765/ in your browser.
-# Click a prompt chip or hold Space to speak, then interrupt mid-sentence to inspect:
-# - Live millisecond latency waterfall (T0 → VAD → LLM → Split → TTS → Tool → Sound/Content-First)
-# - Arbiter generation fencing (gen +1), zero-leak safety counters, and text_generated vs. text_presented truncation
 ```
 
 ### 2. Standalone CLI: Cloud Latency Benchmark (`vak bench`) & S2S Prober (`vak probe`)
 
 ```bash
-# Instant offline preview against in-process mock providers (no API keys)
-uv run vak bench --mock --runs 2
+# Instant offline preview + Markdown leaderboard export (no API keys)
+uv run vak bench --mock --runs 2 --export-md -
 uv run vak probe mock -n 2 --items P0-1,P0-2,P0-4,P0-8
 
-# Benchmark real cloud providers auto-detected from environment variables
-OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 3 --site "us-west"
+# Benchmark real cloud providers and export a PR-ready table for BENCHMARKS.md
+OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 5 --site "us-west" --export-md bench_pr.md
 
 # Run P0 protocol capability probes against a live S2S upstream
 OPENAI_API_KEY=sk-... uv run vak probe openai_realtime --items P0-1,P0-2 -n 5 --out ./openai_probed.yaml
 ```
 
-### 3. Scaffold Your Own Agent
+### 3. Hardware Bridge: Connect `xiaozhi-esp32` Boards Without Reflashing
+
+Point any [`78/xiaozhi-esp32`](https://github.com/78/xiaozhi-esp32) board's OTA URL to `http://<host-ip>:8000/xiaozhi/ota/` (or WebSocket `ws://<host-ip>:8000/xiaozhi/v1/`) to give MCU hardware exact barge-in context truncation, 60 ms paced downlink framing, and 6-state tool closure (see [`examples/xiaozhi_esp32_bridge/`](examples/xiaozhi_esp32_bridge/README.md)):
+
+```bash
+uv sync --extra opus
+DASHSCOPE_API_KEY=sk-... uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml --port 8000
+```
+
+### 4. Scaffold Your Own Agent
 
 ```bash
 uv run vak new my_agent --pipeline cascade --profile A      # default mock; pass --providers cloud|volcengine|aliyun

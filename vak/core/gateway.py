@@ -23,7 +23,18 @@ from vak.transport.websocket import WebSocketTransport
 
 log = logging.getLogger(__name__)
 
-WEB_CLIENT_DIR = Path(__file__).resolve().parents[2] / "clients" / "web"
+def _resolve_web_client_dir() -> Path:
+    here = Path(__file__).resolve()
+    for candidate in (
+        here.parents[2] / "clients" / "web",  # repo checkout
+        here.parents[1] / "clients" / "web",  # installed wheel (vak/clients/web)
+    ):
+        if candidate.is_dir():
+            return candidate
+    return here.parents[2] / "clients" / "web"
+
+
+WEB_CLIENT_DIR = _resolve_web_client_dir()
 
 
 class Gateway:

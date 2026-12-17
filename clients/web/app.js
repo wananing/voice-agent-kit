@@ -2,16 +2,17 @@
 // All protocol behaviour is in session.js; waterfall math is in waterfall.js.
 
 import { Session } from "./session.js";
+import { DemoSession } from "./demo.js";
 import { buildWaterfall, computeSessionSummary } from "./waterfall.js";
 
 const $ = (id) => document.getElementById(id);
 const el = {
   url: $("url"), profile: $("profile"), mode: $("mode"), pcm16: $("pcm16"),
-  connect: $("connect"), disconnect: $("disconnect"),
+  connect: $("connect"), demoBtn: $("demo-btn"), disconnect: $("disconnect"),
   lamp: $("lamp"), state: $("state"), turn: $("turn"), conn: $("conn"),
   genBadge: $("gen-badge"), arbGen: $("arb-gen"), arbHolder: $("arb-holder"),
   gateBadge: $("gate-badge"), gateLeaks: $("gate-leaks"),
-  talk: $("talk"), text: $("text"), send: $("send"),
+  talk: $("talk"), text: $("text"), send: $("send"), bargeBtn: $("barge-btn"),
   listenOpen: $("listen-open"), listenClose: $("listen-close"),
   transcript: $("transcript"), sentences: $("sentences"), truthDiff: $("truth-diff"),
   turnTabs: $("turn-tabs"), waterfall: $("waterfall"),
@@ -53,10 +54,12 @@ function short(m) {
 
 function setControls(connected) {
   el.connect.disabled = connected;
+  if (el.demoBtn) el.demoBtn.disabled = connected;
   el.disconnect.disabled = !connected;
   el.talk.disabled = !connected;
   el.text.disabled = !connected;
   el.send.disabled = !connected;
+  if (el.bargeBtn) el.bargeBtn.disabled = !connected;
   for (const chip of quickChips) chip.disabled = !connected;
   const openMic = el.mode.value === "open_mic";
   el.listenOpen.disabled = !connected || !openMic;
@@ -324,6 +327,37 @@ el.disconnect.onclick = async () => {
   el.conn.textContent = "disconnected";
 };
 
+async function startDemo() {
+  if (session) await session.disconnect();
+  lastGen = 0;
+  turnTraces.length = 0;
+  transcripts.clear();
+  sentenceEls.clear();
+  el.transcript.innerHTML = '<span class="empty-hint">Connect and speak or click a prompt chip above.</span>';
+  el.sentences.innerHTML = '<span class="empty-hint">Sentences appear here only when audio reaches the speaker.</span>';
+  el.truthDiff.innerHTML = "";
+  session = new DemoSession({ profile: el.profile.value, mode: el.mode.value }, onEvent);
+  setControls(true);
+  await session.connect({ seedHistory: true });
+}
+
+if (el.demoBtn) {
+  el.demoBtn.onclick = startDemo;
+}
+if (el.bargeBtn) {
+  el.bargeBtn.onclick = () => {
+    if (!session) return;
+    if (typeof session.interruptNow === "function") {
+      if (!session.interruptNow()) {
+        log("warn", "not currently speaking — click 'Multi-sentence (for Barge-in)' first, then click ⚡ Interrupt Now mid-reply");
+      }
+    } else {
+      session.pressStart();
+      setTimeout(() => session && session.pressEnd(), 120);
+    }
+  };
+}
+
 // Hold-to-talk: pointer (mouse + touch) and spacebar.
 const press = (e) => {
   if (e) e.preventDefault();
@@ -373,3 +407,9 @@ for (const chip of quickChips) {
 el.listenOpen.onclick = () => session && session.listenOpen();
 el.listenClose.onclick = () => session && session.listenClose();
 el.mode.onchange = () => setControls(false);
+
+// Auto-launch zero-backend interactive demo on GitHub Pages, file://, or ?demo=1
+const params = new URLSearchParams(location.search);
+if (params.get("demo") === "1" || location.hostname.endsWith(".github.io") || location.protocol === "file:") {
+  startDemo();
+}

@@ -1,0 +1,6 @@
+schema_version: "1"
+fields:
+  - { name: stage,        label: 当前对话阶段, layer: immediate }
+  - { name: room,         label: 所在房间,     layer: immediate }
+  - { name: volume_level, label: 期望音量档位, layer: lazy }
+  - { name: last_action,  label: 最近一次操作, layer: lazy }

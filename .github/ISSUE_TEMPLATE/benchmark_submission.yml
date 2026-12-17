@@ -1,0 +1,25 @@
+name: "提交云厂商延迟实测数据 (Community Latency Leaderboard)"
+description: "上传 `vak bench --export-md` 输出的分段延迟结果，收录进 BENCHMARKS.md 公开榜"
+title: "[Bench] <城市 / 运营商或云区域>: <厂商组合简述>"
+labels: ["benchmark", "good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎向 [`BENCHMARKS.md`](../BENCHMARKS.md) 提交你在真实网络下测得的分段首包延迟！
+        你也可以直接 Fork 本仓库，将 `--export-md` 输出追加进 `BENCHMARKS.md` 提 PR 上榜。
+  - type: input
+    id: site
+    attributes:
+      label: "测试地点与网络环境 (--site)"
+      placeholder: "例如：上海 电信千兆 / AWS ap-northeast-1 / 北京 联通"
+    validations:
+      required: true
+  - type: textarea
+    id: markdown_output
+    attributes:
+      label: "`vak bench --export-md` 完整输出"
+      description: "运行 `uv run vak bench --site \"你的城市 运营商\" --runs 5 --export-md -` 并粘贴生成的 Markdown 块"
+      placeholder: "### Environment\n- `vak bench` ...\n\n| Stage | Candidate | Headline P50 (ms) | P90 (ms) | ..."
+    validations:
+      required: true

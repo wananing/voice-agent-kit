@@ -398,6 +398,66 @@ class Report:
                 lines.append(f"  {c['estimate_ms']:>8g} ms  {parts}")
         return "\n".join(lines)
 
+    def markdown(self) -> str:
+        """Render a PR-ready GitHub Flavored Markdown block for BENCHMARKS.md."""
+        src = self.source
+        date_str = str(src.get("started_at") or "")[:10] or "unspecified"
+        site_str = str(src.get("site") or "unspecified")
+        audio_str = str(src.get("audio") or "-")
+        if src.get("audio_ms"):
+            audio_str = f"{audio_str} ({src['audio_ms']} ms)"
+        lines = [
+            f"### Benchmark Run — {site_str} ({date_str})",
+            "",
+            (
+                f"- **Environment**: `vak bench {src.get('vak_version')}` · "
+                f"Site: **{site_str}** · Runs: `{src.get('runs')}` (warmup `{src.get('warmup')}`) · "
+                f"Audio: `{audio_str}` · Python `{src.get('python')}` (`{src.get('platform')}`)"
+            ),
+            "",
+            "| Stage | Candidate | Headline Metric | P50 (ms) | P90 (ms) | Additional Metrics | Samples |",
+            "|---|---|---|---:|---:|---|---|",
+        ]
+        active_rows = 0
+        for stage in ("stt", "llm", "tts"):
+            head = HEADLINE[stage]
+            rows = [r for r in self.results if r.stage == stage and not r.skipped]
+            rows.sort(key=lambda r: (r.stats(head) or {"p50": float("inf")})["p50"])
+            for r in rows:
+                h_stats = r.stats(head)
+                p50 = f"{h_stats['p50']:g}" if h_stats else "-"
+                p90 = f"{h_stats['p90']:g}" if h_stats else "-"
+                extras = []
+                for m in r.metrics():
+                    if m == head:
+                        continue
+                    s = r.stats(m)
+                    if s is not None:
+                        val = f"{s['p50']:.2f}" if m == "rtf" else f"{s['p50']:g} ms"
+                        extras.append(f"`{m}`={val}")
+                sample_str = f"{len(r.samples)} ok" + (f" ({len(r.errors)} err)" if r.errors else "")
+                lines.append(
+                    f"| `{stage}` | `{r.name}` | `{head}` | **{p50}** | {p90} | {', '.join(extras) or '-'} | {sample_str} |"
+                )
+                active_rows += 1
+        if active_rows == 0:
+            lines.append("| - | *(no active candidates)* | - | - | - | Configure provider env vars or pass `--mock` | 0 |")
+
+        combos = rank_combinations(self.results)
+        if combos:
+            lines.extend([
+                "",
+                "#### Combination Estimate Rows (paste into `BENCHMARKS.md` §2)",
+                "",
+                "| Est. Critical-Path Sum P50 (ms) | STT (`final_ms`) | LLM (`first_segment_ms`) | TTS (`first_audio_ms`) | Site / Network | Date |",
+                "|---:|---|---|---|---|---|",
+            ])
+            for c in combos[:5]:
+                lines.append(
+                    f"| **{c['estimate_ms']:g}** | `{c.get('stt', '-')}` | `{c.get('llm', '-')}` | `{c.get('tts', '-')}` | {site_str} | {date_str} |"
+                )
+        return "\n".join(lines)
+
 
 # ---------------------------------------------------------------------------
 # config file + entry point
@@ -571,6 +631,7 @@ def main(
     config: str | None = None,
     stages: str = "stt,llm,tts",
     out: str | None = None,
+    export_md: str | None = None,
     site: str | None = None,
     runs: int | None = None,
     audio: str | None = None,
@@ -589,7 +650,13 @@ def main(
         spec["_synthetic_pcm16"] = bytes(16000 * 2)  # 1 s 16 kHz frame stream for mock STT
     wanted = {s.strip() for s in stages.split(",") if s.strip()}
     report = asyncio.run(run_bench(spec, base_dir=base_dir, stages=wanted, site=site, runs=runs))
-    print(report.table())
+    if export_md == "-":
+        print(report.markdown())
+    else:
+        print(report.table())
+    if export_md and export_md != "-":
+        Path(export_md).write_text(report.markdown() + "\n", encoding="utf-8")
+        print(f"\nwritten markdown: {export_md}")
     if out:
         Path(out).write_text(json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nwritten: {out}")

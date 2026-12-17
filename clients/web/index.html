@@ -52,6 +52,10 @@
     button:disabled { opacity: .48; cursor: default; }
     button.primary { background: #181b20; color: #fff; border-color: #181b20; }
     button.primary:hover:not(:disabled) { background: #2c313a; }
+    button.demo { background: #eef6ff; color: #0b5ed7; border-color: #9ec5fe; font-weight: 600; }
+    button.demo:hover:not(:disabled) { background: #dbeafe; }
+    button.warn-btn { background: #fff4e6; color: #b45309; border-color: #f59f00; font-weight: 600; }
+    button.warn-btn:hover:not(:disabled) { background: #ffe8cc; }
     #talk {
       width: 100%; padding: 22px 12px; font-size: 16px; font-weight: 600;
       border-radius: 7px; border: 1.5px solid #9aa3b2; background: #fff;
@@ -140,6 +144,7 @@
       <label>Mode <select id="mode"><option value="ptt" selected>ptt</option><option value="open_mic">open_mic</option></select></label>
       <label><input id="pcm16" type="checkbox"> force pcm16</label>
       <button id="connect" class="primary">Connect</button>
+      <button id="demo-btn" class="demo" title="Run an interactive va/1 &amp; Arbiter barge-in simulation right in the browser">▶ Interactive Demo</button>
       <button id="disconnect" disabled>Disconnect</button>
     </div>
   </header>
@@ -163,12 +168,13 @@
         <div class="chips">
           <button class="chip quick-prompt" data-prompt="现在几点了" disabled>Tool A1: 现在几点了</button>
           <button class="chip quick-prompt" data-prompt="帮我记一下明天买咖啡" disabled>Write Gate: 记一下买咖啡</button>
-          <button class="chip quick-prompt" data-prompt="继续说下去" disabled>Chat / Barge-in</button>
+          <button class="chip quick-prompt" data-prompt="给我讲讲今天上海的天气和出行建议" disabled>Multi-sentence (for Barge-in)</button>
         </div>
         <div class="row" style="margin-top:8px; margin-bottom:0">
+          <button id="barge-btn" class="warn-btn" disabled>⚡ Interrupt Now</button>
           <button id="listen-open" disabled>listen.open</button>
           <button id="listen-close" disabled>listen.close</button>
-          <span class="hint">Interrupt mid-speech via Space / Send to inspect generation fencing &amp; context truncation.</span>
+          <span class="hint">Click Multi-sentence then ⚡ Interrupt Now (or Space) mid-speech to inspect truncation.</span>
         </div>
       </div>
 
