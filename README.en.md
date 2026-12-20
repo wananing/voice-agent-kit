@@ -14,6 +14,13 @@ Even if your stack runs on LiveKit Agents or Pipecat, you can use `vak bench` an
 
 > Detailed design specs under `docs/` are written in Chinese; [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) provides an [English overview](https://github.com/wananing/voice-agent-handbook/blob/master/README.en.md), and all source code, docstrings, and comments in `vak` are in English.
 
+<a href="https://wananing.github.io/voice-agent-kit/?demo=1">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/live-demo-dark.svg">
+    <img alt="Live turn replay: T0 per-stage latency waterfall, mid-sentence user barge-in bumping Arbiter generation (#2 -> #3, 5 stale frames fenced, 0 leaks), and ContextStore playback-receipt truncation (text_generated vs. text_presented)" src="docs/assets/live-demo-light.svg" width="100%">
+  </picture>
+</a>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
   <img alt="Layered structure of vak: a client connects over protocol va/1 to the vak runtime (transport, core modules, upstream adapters for four pipelines); developers write agent.yaml, persona.yaml, tools.py and state_schema.yaml; vendor providers plug in at the bottom" src="docs/assets/architecture-light.svg" width="100%">

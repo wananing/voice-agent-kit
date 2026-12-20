@@ -12,6 +12,13 @@
 
 即使你当前使用 LiveKit Agents 或 Pipecat，也可以单独把 `vak bench` 与 `vak probe` 当作零配置命令行工具，实测真实网络下各家云厂商的分段首包延迟与 S2S 协议能力位。
 
+<a href="https://wananing.github.io/voice-agent-kit/?demo=1">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/live-demo-dark.svg">
+    <img alt="实时演示：T0 分段延迟瀑布流、用户中途打断触发 Arbiter 代际冲刷（gen #2 -> #3，拦截 5 帧旧音频，0 泄漏）以及 ContextStore 按已播放时长精确截断上下文（text_generated vs text_presented）" src="docs/assets/live-demo-light.svg" width="100%">
+  </picture>
+</a>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
   <img alt="vak 的分层结构：客户端通过 va/1 协议连接 vak 运行时（传输层、核心模块、四种链路的上游适配层）；开发者编写 agent.yaml、persona.yaml、tools.py 和 state_schema.yaml；各厂商的 provider 接入最下层" src="docs/assets/architecture-light.svg" width="100%">
