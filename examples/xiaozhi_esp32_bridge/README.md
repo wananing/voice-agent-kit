@@ -1,48 +1,38 @@
-# 小智 ESP32（`xiaozhi-esp32`）硬件协议兼容桥接示例
+# `xiaozhi-esp32` 协议桥接示例
 
-让任何刷了开源 [`78/xiaozhi-esp32`](https://github.com/78/xiaozhi-esp32) 固件的开发板（ESP32-S3 / C3 / P4），**无需重刷或修改固件 C++ 代码**，直接接入 `voice-agent-kit` 运行时。
+将使用 [`78/xiaozhi-esp32`](https://github.com/78/xiaozhi-esp32) WebSocket 协议（v1 / v2 / v3）的客户端会话转换为 `va/1` 协议并接入 `vak` 运行时。
 
-## 相比原版第三方服务端解决了什么问题？
+> **状态说明**：本桥接模块（`vak/bridge/xiaozhi.py`）目前已通过协议帧编解码与会话状态仿真测试（`tests/unit/bridge/test_xiaozhi_bridge.py`），**尚未在实体 ESP32 开发板上完成真机联调**。
 
-对照 [Voice Agent Handbook 的小智源码拆解](https://github.com/wananing/voice-agent-handbook/blob/master/04-projects/devices/xiaozhi-esp32.md)，小智设备端协议轻量但没有 `turn_id` 和播放进度回执，常见服务端实现存在三个痛点，本桥接器（`vak.bridge.xiaozhi`）在边缘层一并补齐：
+## 协议映射说明
 
-1. **打断后上下文精确截断（不再记错话）**：原服务端在用户打断时仍将 LLM 已生成的全文写入历史；本桥接器按实际下发到硬件的 60 ms 帧时钟合成 `playback.interrupted(played_ms)`，`ContextStore` 只把设备真正播出口的前缀记入对话上下文。
-2. **输出仲裁与严格 60 ms 步进限速**：复用 `vak` 的 `DownlinkPacer` 与代际冲刷（`generation`），既防止打断后旧回合残余音频串入新回合，也避免下发过快撑爆 ESP32 端侧 20 包（1.2 s）解码队列导致丢字。
-3. **同一块硬件无缝切换四种链路 + 六态工具收口**：改一行 `agent.yaml`，同一块 ESP32 即可在 **级联（火山/百炼/本地 FunASR+CosyVoice）**、**半级联** 和 **端到端 S2S（OpenAI / Qwen-Omni Realtime）** 之间切换，写操作工具自带意图门槛与防重幂等键，每轮对话自动落盘毫秒级 JSONL `traces/`。
+`xiaozhi-esp32` 设备协议本身不包含 `turn_id` 和播放进度回执（代码分析见手册 [`04-projects/devices/xiaozhi-esp32.md`](https://github.com/wananing/voice-agent-handbook/blob/master/04-projects/devices/xiaozhi-esp32.md)）。桥接层在服务端侧做如下转换：
 
-## 快速启动
+- **回合标识**：收到 `listen(state="start")` 或 `listen(state="detect")` 时，由桥接层分配客户端回合号 `c1, c2, ...` 并向内部 `Session` 发送 `va/1` 的 `turn.start`；收到 `listen(state="stop")` 时发送 `turn.end`。
+- **帧长与编码**：上行 60 ms Opus（或 PCM16）帧解码后切分为三帧 20 ms PCM16 送入 `Session`；下行由 `LoopbackTransport` 按 `lead_ms` 限速输出 20 ms 帧，桥接层攒满 60 ms（句尾不足部分补零）后编码下发。
+- **打断与上下文估算截断**：由于设备不回传实际播放样本数，桥接层按已下发音频帧时长与单句起始墙钟时间的较小值估算 `played_ms`。收到 `abort`（或播报期间再次收到 `listen start`）时，桥接层向 `Session` 发送 `playback.interrupted(played_ms)` 与 `abort`，使 `ContextStore` 按该估算位置截断助手文本，并向设备下发 `tts(state="stop")`。
 
-### 1. 安装 Opus 编解码依赖（真机 ESP32 必选）
+## 启动方式
+
+真机使用 Opus 编码时需先安装系统 `libopus` 与可选依赖：
 
 ```bash
-# Ubuntu / Debian 安装系统 libopus
-sudo apt-get install -y libopus0
+# Debian / Ubuntu: sudo apt-get install -y libopus0
 # macOS: brew install opus
-
 uv sync --extra opus
 ```
 
-### 2. 启动桥接网关（支持零 Key 离线联调或接入真实云厂商）
+运行桥接服务：
 
 ```bash
-# 方式 A：无需任何 API Key，用内置离线 Playground 测试协议连通性
+# 使用内置离线配置验证协议流程
 uv run vak bridge xiaozhi --port 8000
 
-# 方式 B：使用本目录的百炼（DashScope）配置启动真机语音对话
+# 使用本目录配置（默认阿里云百炼，需设置 DASHSCOPE_API_KEY）
 DASHSCOPE_API_KEY=sk-... uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml --port 8000 --downlink-rate 24000
 ```
 
-### 3. 将 ESP32 开发板指向本机
+监听端口同时提供两项接口（假设宿主机地址为 `192.168.1.100:8000`）：
 
-`XiaozhiGateway` 同时在同一端口提供 **OTA 自动发现接口** 与 **WebSocket v1/v2/v3 音频接口**（假设宿主机局域网 IP 为 `192.168.1.100`）：
-
-- **OTA 配网发现地址**：`http://192.168.1.100:8000/xiaozhi/ota/`（固件开机请求该地址会自动拿到下方的 WebSocket 地址，无需改代码）
-- **直接配置 WebSocket 地址**：`ws://192.168.1.100:8000/xiaozhi/v1/`
-
-### 4. 查看硬件对话的分段延迟 Trace
-
-对话结束后，直接用 `vak trace` 统计真机回合首音 P50 / P90：
-
-```bash
-uv run vak trace summarize examples/xiaozhi_esp32_bridge/traces/*.jsonl
-```
+- WebSocket 接口：`ws://192.168.1.100:8000/xiaozhi/v1/`
+- OTA 地址下发接口：`http://192.168.1.100:8000/xiaozhi/ota/`（返回包含上述 WebSocket 地址的 JSON）

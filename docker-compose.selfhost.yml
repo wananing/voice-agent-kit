@@ -1,4 +1,4 @@
-# 一键部署 voice-agent-kit：支持零 Key 体验面板、本地全开源中文级联（FunASR + vLLM/Ollama + CosyVoice）及小智 ESP32 硬件桥接
+# 容器化运行配置：包含离线示例（vak-playground）、本地自托管中文级联（vak-selfhost-zh）及 xiaozhi-esp32 桥接服务（vak-xiaozhi-bridge）
 #
 # 用法 1（零配置启动离线打断与延迟瀑布流面板 -> http://localhost:8765）：
 #   docker compose -f docker-compose.selfhost.yml up vak-playground

@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        欢迎向 [`BENCHMARKS.md`](../BENCHMARKS.md) 提交你在真实网络下测得的分段首包延迟！
-        你也可以直接 Fork 本仓库，将 `--export-md` 输出追加进 `BENCHMARKS.md` 提 PR 上榜。
+        用于向 [`BENCHMARKS.md`](../BENCHMARKS.md) 提交通过 `vak bench` 采集的分段延迟数据。
+        也可将 `--export-md` 输出直接追加至 `BENCHMARKS.md` 第 4 节后发起 Pull Request。
   - type: input
     id: site
     attributes:

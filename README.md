@@ -2,22 +2,13 @@
 
 中文 · [English](README.en.md)
 
-[![Live Demo](https://img.shields.io/badge/demo-%E5%85%8D%E5%AE%89%E8%A3%85%E6%89%93%E6%96%AD%E4%B8%8E%E7%80%91%E5%B8%83%E6%B5%81%E9%9D%A2%E6%9D%BF-0969da.svg)](https://wananing.github.io/voice-agent-kit/?demo=1)
-[![Latency Leaderboard](https://img.shields.io/badge/benchmarks-%E4%BA%91%E5%8E%82%E5%95%86%E5%AE%9E%E6%B5%8B%E5%BB%B6%E8%BF%9F%E6%A6%9C-d97706.svg)](BENCHMARKS.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
-![Tests](https://img.shields.io/badge/tests-1072%20py%20%2B%2023%20js%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-1072%20passing-brightgreen.svg)
 
-**基于成文契约实现的实时语音 agent 运行时与评测工具包。** voice-agent-kit（Python 包名 `vak`）内置了设备回合协议（`va/1`）、打断与代际冲刷、输出仲裁、工具调用六态收口、会话重建与分段延迟 trace。开发者只需编写人设、工具函数和 `agent.yaml`，同一个 agent 即可运行在四种链路形态上：级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工，切换链路无需改动设备端或业务代码。
+`voice-agent-kit`（Python 包名 `vak`）是一个按明确协议与模块规范实现的实时语音 Agent 运行时，内置客户端回合协议（`va/1`）、打断与代际冲刷、输出仲裁、工具调用收口、会话重建与分段延迟追踪（trace）。应用层只需提供人设配置、工具函数和 `agent.yaml`，即可在不修改设备通信协议与业务代码的前提下，将同一 Agent 运行于级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工四类链路上。
 
-即使你当前使用 LiveKit Agents 或 Pipecat，也可以单独把 `vak bench` 与 `vak probe` 当作零配置命令行工具，实测真实网络下各家云厂商的分段首包延迟与 S2S 协议能力位。
-
-<a href="https://wananing.github.io/voice-agent-kit/?demo=1">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/live-demo-dark.svg">
-    <img alt="实时演示：T0 分段延迟瀑布流、用户中途打断触发 Arbiter 代际冲刷（gen #2 -> #3，拦截 5 帧旧音频，0 泄漏）以及 ContextStore 按已播放时长精确截断上下文（text_generated vs text_presented）" src="docs/assets/live-demo-light.svg" width="100%">
-  </picture>
-</a>
+> **当前状态：v0.1。** 四种链路均已实现，并由 1072 项 Python 测试与 23 项浏览器端测试覆盖。火山引擎、阿里云、OpenAI、Deepgram、AssemblyAI 等厂商适配器以及 `xiaozhi-esp32` 协议桥接均已按协议规范实现，**尚未连接真实云服务或实体硬件运行验证**。详见[状态与限制](#状态与限制)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
@@ -65,7 +56,7 @@ providers:
 @tool(
     presentation="verbatim",              # 按固定模板播报，不经模型再生成
     latency_class="seconds",              # 秒级耗时，执行前先播报确认语
-    write=True,                           # 写操作：必须配置门槛与幂等键
+    write=True,                           # 写操作：必须配置前置校验规则（gates）与幂等键
     voice_template="好，{item} 已经记下了。",
     idempotency_key=["item"],
     gates=[{"kind": "utterance", "must_match": ["记", "加"], "must_not_match": ["怎么记"]}],
@@ -80,11 +71,11 @@ async def add_note(item: str) -> dict:
 运行时根据这些字段完成以下工作：
 
 - **选择播报路线**：直接播报模板；先播报确认语，再播报结果；或者将结果交由模型重新生成回复。
-- **校验门槛**：依据用户原话检查门槛条件。
-- **去重**：按 `idempotency_key` 去除重复调用。
-- **收口**：保证每次调用都以六种终态之一结束，即 `result`、`progress`、`interrupted`、`cancelled`、`superseded`、`duplicate`。
+- **执行前置校验**：依据用户转写文本核验 `gates` 准入条件。
+- **幂等去重**：按 `idempotency_key` 拦截重复调用。
+- **状态收口**：保证每次调用均以六种确定终态之一闭合（`result`、`progress`、`interrupted`、`cancelled`、`superseded`、`duplicate`）。
 
-未配置门槛的写操作工具会在启动时被拒绝。业务代码中不会出现 `turn_id`、`generation`、`flush` 等底层概念。
+未配置前置校验规则的写操作工具会在启动阶段被拒绝注册。业务代码中不涉及 `turn_id`、`generation`、`flush` 等底层协议字段。
 
 ## 运行时提供的能力
 
@@ -93,12 +84,12 @@ async def add_note(item: str) -> dict:
   <img alt="打断时序：设备在本地停止播放并发送 playback.interrupted、abort、turn.start；vak 递增代际并冲刷队列，取消上游回复并截断至已播放位置，丢弃旧代际的迟到音频，以 interrupted 结束旧回合" src="docs/assets/barge-in-light.svg" width="100%">
 </picture>
 
-- **回合协议**（[规范 01](docs/specs/01-turn-model-and-client-protocol.md)）：每一帧音频都携带 `turn_id`，每个回合都以明确的终态结束。按键模式与开放麦模式是同一状态机的两种配置。连接中断后 30 s 内可以续接。
-- **输出仲裁**（[规范 02](docs/specs/02-output-arbiter.md)）：由仲裁器决定发声的主体与顺序。代际在入队、授权和逐帧发送三处校验，过期音频在服务端和设备端都会被丢弃。"用户实际听到了什么"以客户端播放回执为准，而不是以服务端发送完成为准。
-- **工具收口**（[规范 03](docs/specs/03-tool-registry-and-call-closure.md)）：包括注册表、四种播报路线、门槛链、幂等键和六种终态，保证不存在未收口的调用。
-- **上游契约**（[规范 04](docs/specs/04-upstream-adapter-capabilities.md)）：各链路统一映射为九个原语。厂商差异通过能力声明表达，不在代码中按厂商名称分支；关键能力可由 `vak probe` 实测后写回声明。
-- **上下文与会话**（[规范 05](docs/specs/05-context-and-session.md)）：以本地记录为唯一真相，上游会话只是镜像，可以随时据本地记录重建。断线、会话超时和链路切换都按这一方式恢复。
-- **trace 与评测**（[规范 06](docs/specs/06-trace-and-evaluation.md)）：每个回合生成一条 trace 记录。首音区分"有声音"和"有内容"两个指标，并按 STT、判停、LLM、切句、TTS 分段记录耗时。`vak eval` 提供决策层与对话层评测。
+- **回合协议**（[规范 01](docs/specs/01-turn-model-and-client-protocol.md)）：每一帧上下行音频均携带 `turn_id`，所有回合均收敛至明确终态。按键说话与开放麦共享同一状态机实现，连接中断后支持在 30 s 窗口内恢复会话。
+- **输出仲裁**（[规范 02](docs/specs/02-output-arbiter.md)）：统一调度各音频源的发声授权与优先级。代际编号（`generation`）在入队、授权与逐帧下发三处进行校验，确保打断后的旧回合音频在服务端和设备端同步丢弃。对话历史中已呈现内容的结算以客户端播放回执为准，而非以服务端发送完成为准。
+- **工具收口**（[规范 03](docs/specs/03-tool-registry-and-call-closure.md)）：包含工具注册表、四类播报路线、前置校验链、幂等键与六种闭合终态，防止因打断或超时遗留悬空调用。
+- **上游接口规范**（[规范 04](docs/specs/04-upstream-adapter-capabilities.md)）：将四类链路统一抽象为九个操作原语。模型与厂商差异通过能力声明文件表达，核心层不包含针对特定厂商名称的条件分支；关键协议能力可通过 `vak probe` 实测后写回声明。
+- **上下文与会话**（[规范 05](docs/specs/05-context-and-session.md)）：以本地上下文存储作为权威状态记录，上游模型会话仅作状态镜像；发生网络断连、上游会话过期或链路切换时，均依据本地记录重建上游会话。
+- **trace 与评测**（[规范 06](docs/specs/06-trace-and-evaluation.md)）：按回合输出结构化 JSONL trace 记录。首音指标区分"有声音首音"与"有内容首音"，并按 STT、判停、LLM、切句、TTS 分段记录耗时；`vak eval` 提供决策层（L0）与对话层（L1）自动化评测。
 
 针对级联链路的首音，运行时还在关键路径之外做了以下优化：
 
@@ -112,51 +103,17 @@ async def add_note(item: str) -> dict:
 
 ## 快速开始
 
-### 1. 零 API Key：免安装在线 Demo 或一行命令启动本地瀑布流面板
-
-- **免安装在浏览器直接体验**：打开 **[交互式打断仲裁与延迟瀑布流面板](https://wananing.github.io/voice-agent-kit/?demo=1)**（点击多句播报后按 `⚡ Interrupt Now` 或空格打断，观察 `Arbiter gen +1` 与 `text_generated` vs `text_presented` 精确截断）。
-- **本地启动真实 Python 网关**（支持 `uv` 或 `Docker`）：
-
 ```bash
 git clone https://github.com/wananing/voice-agent-kit && cd voice-agent-kit
 uv sync --extra dev
-uv run vak run
-# 或使用 Docker：docker compose -f docker-compose.selfhost.yml up vak-playground
-# 浏览器打开 http://localhost:8765/
+uv run vak new my_agent --pipeline cascade --profile A      # 默认离线配置，不需要 API key
+uv run vak run my_agent/agent.yaml                           # 浏览器打开 http://localhost:8765/ 按住按钮说话
+uv run vak trace summarize my_agent/traces/*.jsonl           # 统计首音 P50 / P90 及各分段耗时
 ```
 
-### 2. 独立命令行工具：实测延迟（`vak bench` 公开榜单）与探测上游能力（`vak probe`）
+省略配置路径直接运行 `uv run vak run` 会启动内置示例 `examples/playground/agent.yaml`。如仅需查看浏览器参考客户端的状态栏、分段瀑布图与打断截断展示，可访问[静态演示页](https://wananing.github.io/voice-agent-kit/?demo=1)（页面由前端脚本按协议时序模拟输入与回执，不连接后端网关）。
 
-```bash
-# 离线预览测速与 P0 协议探针输出（无需任何密钥）
-uv run vak bench --mock --runs 2 --export-md -
-uv run vak probe mock -n 2 --items P0-1,P0-2,P0-4,P0-8
-
-# 真实网络测速并导出 PR 表格提交至 BENCHMARKS.md 公开延迟排行榜
-OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 5 --site "上海 电信" --export-md bench_pr.md
-
-# 对真实 S2S 上游运行 P0 能力探针并写回 capability 声明
-OPENAI_API_KEY=sk-... uv run vak probe openai_realtime --items P0-1,P0-2 -n 5 --out ./openai_probed.yaml
-```
-
-### 3. 硬件开发板直连：小智 ESP32（`78/xiaozhi-esp32`）协议兼容网关
-
-无需重刷 ESP32 固件，直接把小智开发板的 OTA 地址指向 `http://<本机IP>:8000/xiaozhi/ota/`（或 WebSocket `ws://<本机IP>:8000/xiaozhi/v1/`），即可获得打断后上下文精确截断、60 ms 步进防丢包限速与六态工具收口（详见 [`examples/xiaozhi_esp32_bridge/`](examples/xiaozhi_esp32_bridge/README.md)）：
-
-```bash
-uv sync --extra opus
-DASHSCOPE_API_KEY=sk-... uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml --port 8000
-```
-
-### 4. 生成自己的 Agent 项目
-
-```bash
-uv run vak new my_agent --pipeline cascade --profile A      # 默认 mock，可用 --providers volcengine|aliyun|cloud 切换
-uv run vak run my_agent/agent.yaml
-uv run vak trace summarize my_agent/traces/*.jsonl           # 汇总首音 P50 / P90 及各环节耗时
-```
-
-完整接入步骤见 [docs/getting-started.md](docs/getting-started.md)。
+切换到真实厂商有两种方式：用预设重新生成项目（例如 `--providers volcengine`），或者直接修改 `agent.yaml` 中的 `providers:`。容器化运行配置见 `Dockerfile` 与 `docker-compose.selfhost.yml`，完整接入步骤见 [docs/getting-started.md](docs/getting-started.md)。
 
 ## 链路形态
 
@@ -195,16 +152,16 @@ uv run vak trace summarize my_agent/traces/*.jsonl           # 汇总首音 P50 
 | 命令 | 功能 |
 |---|---|
 | `vak new` | 从模板生成 agent 项目 |
-| `vak run` | 启动 WebSocket 网关，并提供浏览器参考客户端（省略参数直接启动离线 Playground） |
-| `vak bridge xiaozhi` | 启动兼容 `xiaozhi-esp32` 固件协议的 WebSocket + OTA 硬件桥接网关 |
+| `vak run` | 启动 WebSocket 网关并提供浏览器参考客户端（未指定配置文件时加载 `examples/playground`） |
+| `vak bridge xiaozhi` | 启动 `xiaozhi-esp32` WebSocket 协议桥接服务，将设备会话转换为 `va/1`（见 [examples/xiaozhi_esp32_bridge](examples/xiaozhi_esp32_bridge/README.md)） |
 | `vak probe` | 对 S2S 上游运行 P0 能力探针，并将结果写回能力声明 |
 | `vak trace check / summarize` | 校验 trace，统计首音及分段耗时 |
 | `vak eval l0 / l1` | 决策层与对话层评测 |
-| `vak bench` | 在实际网络环境下分别测量级联各环节候选方案的耗时，并对组合排序（[docs/bench.md](docs/bench.md)） |
+| `vak bench` | 在当前网络环境下测量级联各环节候选方案的耗时，支持导出 Markdown（[docs/bench.md](docs/bench.md)、[BENCHMARKS.md](BENCHMARKS.md)） |
 
 ## 与 pipecat、LiveKit Agents、TEN 的关系
 
-上述项目是通用框架，具备大规模插件生态、WebRTC 传输和电话接入能力。voice-agent-kit 的定位更窄，也不基于其中任何一个构建。它是一个由成文契约约束行为的网关运行时，重点在于以下几项：
+上述项目是通用语音编排框架，具备完整的插件生态、WebRTC 传输层和电话网（SIP）接入支持。`voice-agent-kit` 的职责范围更集中，且不基于上述任一框架构建；它是一个依据明确规范文件（`docs/specs/`）实现的网关运行时，核心关注以下四项机制：
 
 - 面向资源受限硬件的设备协议；
 - 输出仲裁；
@@ -225,27 +182,30 @@ uv run vak trace summarize my_agent/traces/*.jsonl           # 汇总首音 P50 
 | [first-audio-lab](docs/first-audio-lab.md) | 首音的分段测量、各项优化的位置与对照实验方法 |
 | [protocol](docs/protocol.md) | 设备协议 va/1，以及接入新客户端或固件的步骤 |
 | [providers](docs/providers.md) | provider 配置、环境变量、已知问题与待验证事项 |
-| [bench](docs/bench.md) | 测速方法，以及注明来源的参考数据 |
+| [bench](docs/bench.md) | 测速方法，以及注明来源的参考数据（结果归档格式见 [BENCHMARKS.md](BENCHMARKS.md)） |
 | [contributing](docs/contributing.md) | 契约文件、代码与测试约定、新增 provider 的方法 |
-| [examples/](examples/) | 六个示例项目与一份测速配置 |
+| [examples/](examples/) | 示例项目（含 `xiaozhi-esp32` 协议桥接示例）与测速配置 |
 | [clients/web/](clients/web/) | 无依赖的浏览器参考客户端；`protocol.js` 可移植到固件 |
 
 ## 状态与限制
 
-- **已验证（离线契约与协议套件）**：
-  - **1066 项 Python 测试与 21 项浏览器端 Node 测试**全部通过，`ruff` 零告警。
-  - 四种链路均覆盖完整回合、打断截断、工具六态收口、文本回合、开放麦判停与 WebSocket 30 s 断线续接，并通过同一套上游一致性（conformance）测试。
-  - OpenAI Realtime GA（单模态约束、`max_output_tokens`、工具回执对齐）与 DashScope Qwen-Omni Realtime（嵌套函数 schema、`turn_detection: null` 手动提交）已完成协议层对齐与回归验证。
-- **待补充真实网络基准**：
-  - 仓库不内置绑定特定地域或账号的跑分结论；各 provider 细粒度线上行为（如各地区尾延迟、空闲连接保活上限）需在实际网络下运行 `vak bench` 与 `vak probe` 采集，细项见 [docs/providers.md](docs/providers.md)。
-- **未校准**：规范中标注为【建议值，需实测】的超时与阈值参数。
+- **已验证**：
+  - 1072 项 Python 测试与 23 项浏览器客户端 Node 测试全部通过。
+  - 四种链路均覆盖了完整回合、打断、工具收口、文本回合、开放麦判停和 WebSocket 续接。
+  - 四种链路均通过同一套上游一致性（conformance）测试。
+- **尚未在真实服务与硬件上验证**：
+  - 各厂商 provider（含 OpenAI Realtime GA 与 DashScope Qwen-Omni Realtime 的协议字段适配）目前只有协议层假桩测试，尚未连接真实线上服务运行。
+  - 尚未对真实上游运行 P0 探针，能力声明中的关键字段仍为 `doc`、`code_read` 或 `unknown`。
+  - `xiaozhi-esp32` 桥接器仅通过了协议帧与会话仿真测试，尚未连接实体 ESP32 开发板联调。
+  - 各 provider 的待验证事项见 [docs/providers.md](docs/providers.md)。
+- **未校准**：规范中标注为【建议值，需实测】的参数。
 - **尚未实现**：
   - 开放麦模式下的抢先生成。
-  - 自托管 CosyVoice 的首块流式输出（官方 FastAPI 服务端未开启 `stream=True`）。
-  - `aliyun_tts` 的 token 级流式输入。
+  - 自托管 CosyVoice 的首块流式输出（官方服务端未开启流式）。
+  - `aliyun_tts` 的 token 级输入。
   - WebRTC 传输。
 
-欢迎提交真实网络环境下的 `vak bench` 报告、`vak probe` 探针结果或脱敏 trace（请注明所在城市、运营商或云可用区）。
+现阶段最有价值的贡献是真实上游的测量数据，包括 `vak bench` 输出、探针结果或 trace，请同时注明网络条件。
 
 ## 参与贡献
 

@@ -15,9 +15,9 @@ uv run vak run examples/<name>/agent.yaml
 | `half_cascade` | 半级联 | B · 开放麦 | OpenAI Realtime 文本模态 + OpenAI TTS + 侧路 STT | `OPENAI_API_KEY` |
 | `open_mic_s2s` | 端到端 S2S | B · 开放麦 | OpenAI Realtime；换 DashScope 只改 `providers.s2s` | `OPENAI_API_KEY`（或 `DASHSCOPE_API_KEY`） |
 | `full_duplex_moshi` | 原生全双工 | B · 开放麦 | moshi 服务 | `MOSHI_URL`，`uv sync --extra opus` |
-| `xiaozhi_esp32_bridge` | 级联 / S2S 通用 | B · 硬件桥接 | 兼容 `78/xiaozhi-esp32` 固件协议（端口 `8000` + `/xiaozhi/ota/` 发现），补齐打断上下文截断与六态工具收口 | `uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml` |
+| `xiaozhi_esp32_bridge` | 级联（可改配其他链路） | B · 协议桥接 | 将 `xiaozhi-esp32` WebSocket 协议转换为 `va/1` | `uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml` |
 
-仓库根目录还提供 `Dockerfile` 与 `docker-compose.selfhost.yml`，可一键拉起离线 Playground、本地全开源中文级联（FunASR + vLLM/Ollama + CosyVoice）或小智 ESP32 硬件网关。
+仓库根目录另提供 `Dockerfile` 与 `docker-compose.selfhost.yml`，用于容器化运行离线示例、本地自托管级联（FunASR + OpenAI 兼容 LLM + CosyVoice）或 `xiaozhi` 桥接服务。
 
 开放麦示例依赖客户端 AEC：浏览器参考客户端声明 `aec: os`，三项约束全开。没有 AEC 的客户端会被网关降级为按键模式。
 

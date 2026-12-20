@@ -1,71 +1,41 @@
-# Voice Agent Community Latency Leaderboard (`vak bench`)
+# 分段延迟测量记录（`vak bench`）
 
-实时语音 Agent 的端到端首音延迟高度依赖 **测试者所在的网络区域 / 运营商**，以及 **是否按真实级联工作方式计时**。许多公开评测存在三个常见失真：
+本文件用于归档通过 `vak bench` 测得的级联链路分段耗时数据。测量方法与指标定义见 [`docs/bench.md`](docs/bench.md)。
 
-1. **把建连算进首包，或反过来忽略流式发送节奏**：在真实级联链路中，流式 STT 在用户开口（回合开始）时已建连，真正决定首音的是用户停话后的 **定稿残余耗时（`stt.final_ms`）**。
-2. **不带工具表或未关闭推理模型的思考模式（Thinking）测 LLM**：真实 Agent 请求携带 System Prompt 与 Function Calling 工具表，且需等到**首个可送 TTS 的切句片段（`llm.first_segment_ms`）**，而非仅仅第一个 token。
-3. **把 HTTP 响应头或静音控制帧当作 TTS 首包**：`vak bench` 严格在连接预热（`warmup()`）后，以收到 **第一帧非空 PCM16 音频样本（`tts.first_audio_ms`）** 计时。
+## 1. 指标口径
 
-所有上榜数据均由 `vak bench` 统一口径测得，并保留完整的测试地点、时间与样本量元数据。详细方法论见 [`docs/bench.md`](docs/bench.md)。
+`vak bench` 按运行时在级联链路中的实际调用顺序计时：
 
----
+- **`stt.final_ms`**：连接在首帧音频前已建立，按 20 ms 帧实时节奏送入 16 kHz 单声道真实语音；计时从 `finish()`（说话结束）起，至收到最终转写文本止。建连耗时单独记入 `connect_ms`。
+- **`llm.first_segment_ms`**：连接经 `warmup()` 预热后串行请求，携带系统提示词与工具表；计时从请求发出起，至凑出首个可送交 TTS 的切句片段（`vak.audio.text.split_sentences`）或首个工具调用止。
+- **`tts.first_audio_ms`**：连接经 `warmup()` 预热后，从请求发出起，至收到第一块非空 PCM16 音频数据止。
+- **`combinations.estimate_ms`**：上述三项 P50 的简单相加，用于在同一网络条件下对候选组合排序；该数值不包含开放麦判停等待与客户端播放缓冲，不等于端到端首音实测。
 
-## 1. 架构级首音参考基线（来自 Voice Agent Handbook）
+## 2. 架构级首音参考值
 
-在对比具体厂商前，先对照不同架构形态的端到端首音数量级（从用户停止说话 / 松开按键到客户端播出第一个有内容的字，详见 [交互式首音延迟计算器](https://wananing.github.io/voice-agent-handbook/01-foundations/calculator)）：
+以下数据引自 [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook)（`01-foundations/latency-budget.md`），起算点为用户停止说话（或松开按键），终点为设备播出第一个有内容的字：
 
-| 链路形态 | 普通回合首音 (Content-First) | 工具回合首音 (Content-First) | 口径与关键前提 |
+| 链路形态 | 普通回合有内容首音 | 工具回合有内容首音 | 口径说明 |
 |---|---:|---:|---|
-| 级联 · 朴素实现（开放麦） | ~3600 ms | ~4500 ms | 手册推算：800 ms 固定静音判停 + 整句 ASR + 整句 TTS + 冷连接 |
-| 级联 · 全链路优化（开放麦） | ~1080–1400 ms | ~1400–1800 ms | 语义判停 + 流式 STT + 关思考 + 短首段切句 + 流式 TTS 预热 |
-| 半级联（AudioLLM → TTS，按键） | ≤1100 ms（目标） | ~1450 ms | 省去独立 ASR 定稿等待，保留出声前文本审核层 |
-| 端到端 S2S（按键实测） | **870–960 ms** | **2100 ms**（本地直念可压至 ~1320 ms） | 实践笔记实测：普通回合最快，工具回合必须配静默收口 + 本地播报 |
+| 级联（朴素实现，开放麦） | 3600 ms | 4500 ms | 推算值：800 ms 固定静音判停、整句转写、整句 TTS、无预热 |
+| 级联（优化后，开放麦） | 1080–1400 ms | 1400–1800 ms | 推算值：语义判停、流式 STT、关闭思考模式、短首段切句、TTS 预热 |
+| 半级联（按键） | ≤1100 ms | 1450 ms | 目标值，尚无端到端实测 |
+| 端到端 S2S（按键） | 870–960 ms | 2100 ms | 实践笔记实测；工具回合若跳过模型再生成改为本地 TTS 播报，推算约为 1320 ms |
 
----
+## 3. 采集与提交格式
 
-## 2. 社区实测级联组合榜（Community Cascade Combinations）
-
-> `Est. Critical-Path Sum P50` = `stt.final_ms P50` + `llm.first_segment_ms P50` + `tts.first_audio_ms P50`（不含开放麦判停等待 `endpoint_ms` 与客户端播放缓冲 `net_ms`）。
-> 欢迎不同城市、云区域（华东/华北/华南、AWS `us-west-2`、`ap-northeast-1`、本地 GPU 自托管）的开发者提交实测 PR！
-
-| Est. Critical-Path Sum P50 (ms) | STT (`final_ms`) | LLM (`first_segment_ms`) | TTS (`first_audio_ms`) | Site / Network | Date | Contributor |
-|---:|---|---|---|---|---|---|
-| *(待你提交首条实测 PR)* | `volcengine_stt` | `ark:doubao-seed-2-0-mini-260428` | `volcengine_tts` | 中国大陆（待认领：北京/上海/深圳） | - | [提交数据](../../issues/new?template=benchmark_submission.yml) |
-| *(待你提交首条实测 PR)* | `aliyun_stt` | `bailian:qwen-flash` | `aliyun_tts` | 中国大陆（待认领：华东/华北） | - | [提交数据](../../issues/new?template=benchmark_submission.yml) |
-| *(待你提交首条实测 PR)* | `openai_realtime_stt:gpt-4o-transcribe` | `openai_compat:gpt-4o-mini` | `openai_tts:gpt-4o-mini-tts` | 海外 / 云区域（待认领：US-West / Tokyo / SG） | - | [提交数据](../../issues/new?template=benchmark_submission.yml) |
-| *(待你提交首条实测 PR)* | `funasr` (Local) | `vllm / ollama` (Local GPU) | `cosyvoice` (Local GPU) | 本地自托管 GPU（请注明显卡型号） | - | [提交数据](../../issues/new?template=benchmark_submission.yml) |
-
----
-
-## 3. 三步提交你的实测数据（Fork & PR 上榜）
-
-### 第一步：先在本地零密钥预览导出格式（可选）
+运行命令：
 
 ```bash
-uv run vak bench --mock --runs 3 --site "Local Preview" --export-md -
+# 仅测试 LLM 与 TTS（不需要录音文件）
+OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 5 --site "城市 运营商或云可用区" --export-md bench_result.md
+
+# 测试 STT + LLM + TTS（需提供一段 16 kHz 单声道 PCM16 真实人声 WAV）
+DASHSCOPE_API_KEY=sk-... uv run vak bench --audio ./speech_16k.wav --runs 5 --site "城市 运营商或云可用区" --export-md bench_result.md
 ```
 
-### 第二步：使用你手头的任一云厂商密钥或自托管地址跑真实测速
+提交测量结果时，请保留 `--export-md` 输出的环境信息行（`vak` 版本、时间、`--site`、样本量与音频时长），追加至下方第 4 节，不要删除或修改他人记录中的测试条件。
 
-无需编写配置文件，`vak bench` 会自动检测环境变量中已配置的厂商（`OPENAI_API_KEY`、`DASHSCOPE_API_KEY`、`VOLC_ASR_APP_KEY` + `ARK_API_KEY`、`DEEPGRAM_API_KEY`、`FUNASR_URL`、`COSYVOICE_URL`），未配置的厂商会自动跳过：
+## 4. 实测记录归档
 
-```bash
-# 仅测 LLM + TTS（无需准备录音 WAV）
-OPENAI_API_KEY=sk-... DASHSCOPE_API_KEY=sk-... \
-  uv run vak bench --only llm,tts --runs 5 --site "上海 电信千兆" --export-md bench_result.md
-
-# 测完整 STT + LLM + TTS（需提供一段 2~5 秒的 16 kHz 单声道 PCM16 真实人声 WAV）
-DASHSCOPE_API_KEY=sk-... \
-  uv run vak bench --audio ./my_speech_16k.wav --runs 5 --site "北京 联通" --export-md bench_result.md
-```
-
-### 第三步：提交 PR 或 Issue
-
-- **方式 A（推荐，列入仓库 Contributors）**：Fork 本仓库 → 将 `bench_result.md` 中的组合行填入上方 §2 表格（并在下方 §4 附上单环节明细块）→ 提交 Pull Request。
-- **方式 B（免克隆）**：直接打开 [Benchmark Submission Issue](../../issues/new?template=benchmark_submission.yml) 粘贴终端输出的 Markdown。
-
----
-
-## 4. 单环节实测明细归档（Per-Stage Archives）
-
-<!-- 新增 PR 请将 `vak bench --export-md` 输出的完整 `### Benchmark Run — ...` 小节追加在此处下方 -->
+目前尚无已归档的真实网络记录。

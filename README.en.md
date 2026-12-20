@@ -2,24 +2,15 @@
 
 [中文](README.md) · English
 
-[![Live Demo](https://img.shields.io/badge/demo-Interactive%20Barge--in%20%26%20Waterfall-0969da.svg)](https://wananing.github.io/voice-agent-kit/?demo=1)
-[![Latency Leaderboard](https://img.shields.io/badge/benchmarks-Community%20Leaderboard-d97706.svg)](BENCHMARKS.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
-![Tests](https://img.shields.io/badge/tests-1072%20py%20%2B%2023%20js%20passing-brightgreen.svg)
+![Tests](https://img.shields.io/badge/tests-1072%20passing-brightgreen.svg)
 
-**A contract-driven runtime and benchmarking toolkit for real-time voice agents.** voice-agent-kit (Python package `vak`) implements turn-taking (`va/1`), generation-fenced barge-in flushing, output arbitration, 6-state tool-call closure, session reconstruction, and per-stage latency tracing. Developers supply a persona, async tool functions, and an `agent.yaml`. The same agent runs unchanged across all four pipeline architectures: cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S), and native full-duplex.
+`voice-agent-kit` (Python package `vak`) is a real-time voice agent runtime implemented against explicit protocol and module specifications. It provides client turn-taking (`va/1`), generation-fenced barge-in handling, output arbitration, six-state tool-call closure, session reconstruction, and per-stage latency tracing. Application code supplies a persona definition, async tool functions, and an `agent.yaml`; the same agent runs across four pipeline topologies—cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S), and native full-duplex—without changes to the device wire protocol or business logic.
 
-Even if your stack runs on LiveKit Agents or Pipecat, you can use `vak bench` and `vak probe` standalone to benchmark per-stage cloud latencies and empirically probe S2S WebSocket capabilities on your own network.
-
-> Detailed design specs under `docs/` are written in Chinese; [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) provides an [English overview](https://github.com/wananing/voice-agent-handbook/blob/master/README.en.md), and all source code, docstrings, and comments in `vak` are in English.
-
-<a href="https://wananing.github.io/voice-agent-kit/?demo=1">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/live-demo-dark.svg">
-    <img alt="Live turn replay: T0 per-stage latency waterfall, mid-sentence user barge-in bumping Arbiter generation (#2 -> #3, 5 stale frames fenced, 0 leaks), and ContextStore playback-receipt truncation (text_generated vs. text_presented)" src="docs/assets/live-demo-light.svg" width="100%">
-  </picture>
-</a>
+> **Status: v0.1.** All four pipelines are implemented and covered by 1072 Python tests and 23 browser-client tests. Integrations with Volcengine, Aliyun, OpenAI, Deepgram, AssemblyAI and the `xiaozhi-esp32` protocol bridge are implemented at the wire level, **but have not yet been validated against live cloud services or physical hardware**. See [Status and limitations](#status-and-limitations).
+>
+> The documentation under `docs/` is written in Chinese; [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) includes an [English overview](https://github.com/wananing/voice-agent-handbook/blob/master/README.en.md). All source code, docstrings and comments are in English.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
@@ -39,7 +30,7 @@ None of these problems depends on the choice of model, yet most projects impleme
 
 ## Learning path
 
-This repository is a companion to [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) (in Chinese). The handbook explains the design rationale; this repository provides an implementation that can be run and measured. The following sequence is recommended:
+This repository is a companion to [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook). The handbook explains the design rationale; this repository provides an implementation that can be run and measured. The following sequence is recommended:
 
 1. **Foundations.** Read the handbook's [01-foundations](https://github.com/wananing/voice-agent-handbook/tree/master/01-foundations). Its six short chapters cover audio fundamentals, ASR, TTS, VAD versus endpointing, transport, and the [latency budget](https://github.com/wananing/voice-agent-handbook/blob/master/01-foundations/latency-budget.md).
 2. **Hands-on.** Follow the [Quick start](#quick-start) to run an agent locally. You can converse with it and interrupt it in the browser, with no API keys.
@@ -53,7 +44,7 @@ A generated project contains `agent.yaml`, `persona.yaml`, `state_schema.yaml`, 
 ```yaml
 # agent.yaml
 profile: A          # A: screenless device; B: application with a screen
-mode: ptt           # ptt: push-to-talk; open_mic: hands-free (requires client echo cancellation)
+mode: ptt           # ptt: push-to-talk; open-mic: hands-free (requires client echo cancellation)
 pipeline: cascade   # cascade | half_cascade | s2s | full_duplex
 providers:
   stt: { type: volcengine_stt, app_key: "${VOLC_ASR_APP_KEY}", access_key: "${VOLC_ASR_ACCESS_KEY}" }
@@ -114,51 +105,17 @@ The [first-audio lab guide](docs/first-audio-lab.md) describes how to measure ea
 
 ## Quick start
 
-### 1. Zero API keys: Zero-Install Browser Demo or Local Gateway
-
-- **Try directly in your browser (no install)**: Open the **[Interactive Barge-in & Turn Waterfall Demo](https://wananing.github.io/voice-agent-kit/?demo=1)** — trigger a multi-sentence reply and click `⚡ Interrupt Now` (or press Space) mid-speech to inspect generation fencing (`gen +1`) and `text_generated` vs. `text_presented` history truncation.
-- **Run the Python gateway locally** (`uv` or `Docker`):
-
 ```bash
 git clone https://github.com/wananing/voice-agent-kit && cd voice-agent-kit
 uv sync --extra dev
-uv run vak run
-# Or with Docker: docker compose -f docker-compose.selfhost.yml up vak-playground
-# Open http://localhost:8765/ in your browser.
+uv run vak new my_agent --pipeline cascade --profile A      # default offline configuration; no API key required
+uv run vak run my_agent/agent.yaml                           # open http://localhost:8765/ and hold the button to speak
+uv run vak trace summarize my_agent/traces/*.jsonl           # first-audio P50 / P90 and per-stage latency
 ```
 
-### 2. Standalone CLI: Cloud Latency Benchmark (`vak bench`) & S2S Prober (`vak probe`)
+Running `uv run vak run` with no path loads the built-in offline project `examples/playground/agent.yaml`. To inspect the browser reference client's arbiter ribbon, stage waterfall and context-truncation UI without starting a local Python process, open the [static client preview](https://wananing.github.io/voice-agent-kit/?demo=1) (events on that page are driven by a client-side protocol simulator with no backend connection).
 
-```bash
-# Instant offline preview + Markdown leaderboard export (no API keys)
-uv run vak bench --mock --runs 2 --export-md -
-uv run vak probe mock -n 2 --items P0-1,P0-2,P0-4,P0-8
-
-# Benchmark real cloud providers and export a PR-ready table for BENCHMARKS.md
-OPENAI_API_KEY=sk-... uv run vak bench --only llm,tts --runs 5 --site "us-west" --export-md bench_pr.md
-
-# Run P0 protocol capability probes against a live S2S upstream
-OPENAI_API_KEY=sk-... uv run vak probe openai_realtime --items P0-1,P0-2 -n 5 --out ./openai_probed.yaml
-```
-
-### 3. Hardware Bridge: Connect `xiaozhi-esp32` Boards Without Reflashing
-
-Point any [`78/xiaozhi-esp32`](https://github.com/78/xiaozhi-esp32) board's OTA URL to `http://<host-ip>:8000/xiaozhi/ota/` (or WebSocket `ws://<host-ip>:8000/xiaozhi/v1/`) to give MCU hardware exact barge-in context truncation, 60 ms paced downlink framing, and 6-state tool closure (see [`examples/xiaozhi_esp32_bridge/`](examples/xiaozhi_esp32_bridge/README.md)):
-
-```bash
-uv sync --extra opus
-DASHSCOPE_API_KEY=sk-... uv run vak bridge xiaozhi examples/xiaozhi_esp32_bridge/agent.yaml --port 8000
-```
-
-### 4. Scaffold Your Own Agent
-
-```bash
-uv run vak new my_agent --pipeline cascade --profile A      # default mock; pass --providers cloud|volcengine|aliyun
-uv run vak run my_agent/agent.yaml
-uv run vak trace summarize my_agent/traces/*.jsonl           # first-audio P50 / P90 and per-stage breakdown
-```
-
-A complete walkthrough is in [docs/getting-started.md](docs/getting-started.md).
+To switch to real vendors, either regenerate the project with a preset (for example `--providers volcengine`) or edit `providers:` in `agent.yaml`. Container configurations are provided in `Dockerfile` and `docker-compose.selfhost.yml`; full instructions are in [docs/getting-started.md](docs/getting-started.md).
 
 ## Pipelines
 
@@ -197,11 +154,12 @@ A new provider requires implementing one small interface; see [contributing §5]
 | Command | Function |
 |---|---|
 | `vak new` | Generate an agent project from the template |
-| `vak run` | Start the WebSocket gateway, including the browser reference client |
+| `vak run` | Start the WebSocket gateway and serve the browser reference client (defaults to `examples/playground`) |
+| `vak bridge xiaozhi` | Start a WebSocket protocol bridge translating `xiaozhi-esp32` device sessions to `va/1` ([examples/xiaozhi_esp32_bridge](examples/xiaozhi_esp32_bridge/README.md)) |
 | `vak probe` | Run P0 capability probes against an S2S upstream and record the results in its capability declaration |
 | `vak trace check / summarize` | Validate traces; report first-audio latency and its per-stage breakdown |
 | `vak eval l0 / l1` | Decision-level and dialogue-level evaluation |
-| `vak bench` | Measure STT, LLM and TTS candidates for the cascade on the local network and rank their combinations ([docs/bench.md](docs/bench.md)) |
+| `vak bench` | Measure STT, LLM and TTS candidates for the cascade on the local network, rank combinations, and optionally export Markdown ([docs/bench.md](docs/bench.md), [BENCHMARKS.md](BENCHMARKS.md)) |
 
 ## Relation to pipecat, LiveKit Agents and TEN
 
@@ -226,27 +184,30 @@ The design decisions derive from an analysis of 28 open-source voice projects, i
 | [first-audio-lab](docs/first-audio-lab.md) | Per-stage first-audio measurement, location of each optimization, controlled experiments |
 | [protocol](docs/protocol.md) | Device protocol va/1 and the steps to integrate a new client or firmware |
 | [providers](docs/providers.md) | Provider configuration, environment variables, known issues, items pending live validation |
-| [bench](docs/bench.md) | Benchmark methodology and reference data with attributed sources |
+| [bench](docs/bench.md) | Benchmark methodology and reference data with attributed sources (report archive format in [BENCHMARKS.md](BENCHMARKS.md)) |
 | [contributing](docs/contributing.md) | Contract files, code and test conventions, adding a provider |
-| [examples/](examples/) | Six example projects and a benchmark configuration |
+| [examples/](examples/) | Example projects (including the `xiaozhi-esp32` bridge) and a benchmark configuration |
 | [clients/web/](clients/web/) | Dependency-free browser reference client; `protocol.js` is portable to firmware |
 
 ## Status and limitations
 
-- **Verified (contract & protocol test suites)**:
-  - **1066 Python tests and 21 Node tests** for the browser client pass with zero Ruff warnings.
-  - All four pipelines cover complete turns, barge-in truncation, 6-state tool closure, text turns, open-mic endpointing, and 30 s WebSocket resumption, and pass a shared upstream conformance suite.
-  - OpenAI Realtime GA (single-element `output_modalities`, `max_output_tokens`, tool-output echo correlation) and DashScope Qwen-Omni Realtime (nested function schemas, `turn_detection: null` manual commit) are aligned and covered by protocol regression tests.
-- **Live-network benchmarks depend on your region**:
-  - The repository intentionally avoids shipping unattributed benchmark claims; run `vak bench` and `vak probe` on your target deployment network to collect empirical P50/P90s and capability flags (details in [docs/providers.md](docs/providers.md)).
-- **Not yet calibrated**: timeout and threshold constants marked in the specifications as suggested defaults pending field calibration.
+- **Verified**:
+  - 1072 Python tests and 23 browser-client Node tests pass.
+  - All four pipelines cover complete turns, barge-in, tool closure, text turns, open-mic endpointing and WebSocket resumption.
+  - All four pipelines pass the same upstream conformance test suite.
+- **Not yet validated against live services or physical hardware**:
+  - Vendor providers (including the OpenAI Realtime GA and DashScope Qwen-Omni Realtime wire adapters) currently have protocol-level tests against fakes only; they have not been run against live vendor endpoints.
+  - P0 probes have not yet been executed against live upstreams; key fields in the capability declarations remain `doc`, `code_read` or `unknown`.
+  - The `xiaozhi-esp32` bridge has been tested against simulated wire sessions only, not against a physical ESP32 board.
+  - Items pending live validation for each provider are listed in [docs/providers.md](docs/providers.md).
+- **Not yet calibrated**: parameters marked in the specifications as suggested values pending measurement.
 - **Not yet implemented**:
   - Speculative generation in open-mic mode.
-  - First-chunk streaming for self-hosted CosyVoice (its official FastAPI server does not enable `stream=True`).
-  - Token-level text streaming for `aliyun_tts`.
+  - First-chunk streaming for self-hosted CosyVoice (the upstream server does not enable streaming).
+  - Token-level input for `aliyun_tts`.
   - WebRTC transport.
 
-Contributions of `vak bench` reports, `vak probe` results, or anonymized traces with network/region metadata are especially welcome.
+The most useful contributions at this stage are measurements against live upstreams—`vak bench` output, probe results or traces—accompanied by the network conditions under which they were collected.
 
 ## Contributing
 
@@ -260,4 +221,4 @@ None of these checks requires network access or API keys.
 
 ## License
 
-voice-agent-kit is released under the [MIT](LICENSE) license. [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) is licensed separately under CC BY 4.0.
+This project is licensed under the [MIT](LICENSE) License. [voice-agent-handbook](https://github.com/wananing/voice-agent-handbook) is licensed separately under CC BY 4.0.
