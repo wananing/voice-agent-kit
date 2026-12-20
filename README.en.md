@@ -6,7 +6,7 @@
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![Tests](https://img.shields.io/badge/tests-1072%20passing-brightgreen.svg)
 
-<img src="docs/assets/social-preview.png" alt="voice-agent-kit — Protocol-Driven Python Runtime for Real-Time Voice Agents" width="100%">
+<img src="docs/assets/hero-banner.png" alt="voice-agent-kit — Protocol-Driven Python Runtime for Real-Time Voice Agents" width="100%">
 
 `voice-agent-kit` (Python package `vak`) is a real-time voice agent runtime implemented against explicit protocol and module specifications. It provides client turn-taking (`va/1`), generation-fenced barge-in handling, output arbitration, six-state tool-call closure, session reconstruction, and per-stage latency tracing. Application code supplies a persona definition, async tool functions, and an `agent.yaml`; the same agent runs across four pipeline topologies—cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S), and native full-duplex—without changes to the device wire protocol or business logic.
 

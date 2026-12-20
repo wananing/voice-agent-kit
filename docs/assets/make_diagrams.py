@@ -1,79 +1,175 @@
 #!/usr/bin/env python3
-"""Regenerate bilingual (zh + en), dual-theme (light + dark) SVG diagrams for voice-agent-kit.
+"""Generate razor-sharp, high-density vector SVG diagrams and hero banners for voice-agent-kit.
 
 Usage:
     python3 docs/assets/make_diagrams.py docs/assets
 
-Strictly follows voice-agent-handbook assets/STYLE.md:
-- Pure SVG, viewBox="0 0 1200 H" (H <= 700), outer margin 32, opaque background rect.
-- System sans-serif font stack, sizes 20 / 14 / 12 only (never < 12).
-- GitHub light/dark palette, at most 3 accent colors per diagram.
-- rx="6", stroke-width="1.5", no shadows, gradients, or animations.
+Design System:
+- Midnight Cyan-Indigo-Violet Precision Architecture (no milky frosted glass, no raster blur).
+- Dual-theme (`-light.svg` and `-dark.svg`) + bilingual (`en` default and `-zh-` localized) diagrams.
+- Explicit geometric <polygon> arrowheads for 100% cross-renderer fidelity.
 """
 
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
 FONT = "-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif"
+MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
 
 PAL = {
+    "dark": {
+        "bg": "#060913",
+        "grid": "#0c1326",
+        "card": "#0b1120",
+        "inset": "#070b16",
+        "elev": "#111a2e",
+        "fg": "#f1f5f9",
+        "sub": "#cbd5e1",
+        "mute": "#7c8ba1",
+        "line": "#1e293b",
+        "line_hi": "#334155",
+        "blue": "#38bdf8",
+        "blue_bg": "#0b2239",
+        "blue_line": "#0284c7",
+        "indigo": "#818cf8",
+        "indigo_bg": "#151b3d",
+        "indigo_line": "#6366f1",
+        "purple": "#c084fc",
+        "purple_bg": "#22143a",
+        "purple_line": "#9333ea",
+        "green": "#34d399",
+        "green_bg": "#092620",
+        "green_line": "#059669",
+        "orange": "#fbbf24",
+        "orange_bg": "#291d09",
+        "orange_line": "#d97706",
+    },
     "light": {
         "bg": "#ffffff",
-        "fg": "#1f2328",
-        "mute": "#656d76",
-        "line": "#d0d7de",
-        "soft": "#f6f8fa",
-        "blue": "#0969da",
-        "green": "#1a7f37",
-        "orange": "#bc4c00",
-        "purple": "#8250df",
-        "blue_bg": "#ddf4ff",
-        "green_bg": "#dafbe1",
-        "orange_bg": "#fff1e5",
-        "purple_bg": "#fbefff",
-    },
-    "dark": {
-        "bg": "#0d1117",
-        "fg": "#e6edf3",
-        "mute": "#8b949e",
-        "line": "#30363d",
-        "soft": "#161b22",
-        "blue": "#58a6ff",
-        "green": "#3fb950",
-        "orange": "#d29922",
-        "purple": "#a371f7",
-        "blue_bg": "#122d4d",
-        "green_bg": "#12361f",
-        "orange_bg": "#3d2306",
-        "purple_bg": "#2d1b4e",
+        "grid": "#f1f5f9",
+        "card": "#f8fafc",
+        "inset": "#ffffff",
+        "elev": "#f1f5f9",
+        "fg": "#0f172a",
+        "sub": "#334155",
+        "mute": "#64748b",
+        "line": "#cbd5e1",
+        "line_hi": "#94a3b8",
+        "blue": "#0284c7",
+        "blue_bg": "#e0f2fe",
+        "blue_line": "#0284c7",
+        "indigo": "#4f46e5",
+        "indigo_bg": "#e0e7ff",
+        "indigo_line": "#4f46e5",
+        "purple": "#9333ea",
+        "purple_bg": "#f3e8ff",
+        "purple_line": "#9333ea",
+        "green": "#059669",
+        "green_bg": "#d1fae5",
+        "green_line": "#059669",
+        "orange": "#d97706",
+        "orange_bg": "#fef3c7",
+        "orange_line": "#d97706",
     },
 }
 
 
-def est_width(text: str, size: int) -> float:
+def est_width(text: str, size: int, mono: bool = False) -> float:
     w = 0.0
+    ascii_factor = 0.62 if mono else 0.56
     for ch in text:
-        w += size * (1.02 if ord(ch) > 127 else 0.56)
+        w += size * (1.02 if ord(ch) > 127 else ascii_factor)
     return w
 
 
+def lerp_hex(c1: str, c2: str, t: float) -> str:
+    t = max(0.0, min(1.0, t))
+    r1, g1, b1 = int(c1[1:3], 16), int(c1[3:5], 16), int(c1[5:7], 16)
+    r2, g2, b2 = int(c2[1:3], 16), int(c2[3:5], 16), int(c2[5:7], 16)
+    return f"#{round(r1 + (r2 - r1) * t):02x}{round(g1 + (g2 - g1) * t):02x}{round(b1 + (b2 - b1) * t):02x}"
+
+
+def brand_grad(t: float) -> str:
+    """Midnight cyan -> indigo -> violet -> magenta stop interpolation (100% pure solid hex)."""
+    stops = [(0.0, "#38bdf8"), (0.46, "#818cf8"), (0.80, "#c084fc"), (1.0, "#e879f9")]
+    t = max(0.0, min(1.0, t))
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        if t <= t1:
+            return lerp_hex(c0, c1, (t - t0) / max(1e-6, t1 - t0))
+    return stops[-1][1]
+
+
+def gradient_text_svg(x: float, y: float, text: str, size: int, letter_spacing: str = "-1.2", t_range: tuple[float, float] = (0.0, 1.0)) -> str:
+    n = max(1, len(text) - 1)
+    tspans = []
+    for idx, ch in enumerate(text):
+        u = t_range[0] + (t_range[1] - t_range[0]) * (idx / n if len(text) > 1 else 0.5)
+        esc = "&amp;" if ch == "&" else ch
+        tspans.append(f'<tspan fill="{brand_grad(u)}">{esc}</tspan>')
+    return f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="700" letter-spacing="{letter_spacing}">{"".join(tspans)}</text>'
+
+
 class Svg:
-    def __init__(self, height: int, palette: dict[str, str], markers: tuple[str, ...] = ("mute", "blue", "green", "orange", "purple")):
-        assert height <= 700, f"Height {height} exceeds STYLE.md limit 700"
+    def __init__(self, height: int, palette: dict[str, str], width: int = 1280):
+        self.w = width
         self.h = height
         self.c = palette
-        self.markers = markers
+        self.defs: list[str] = []
         self.parts: list[str] = []
 
-    def rect(self, x: float, y: float, w: float, h: float, fill: str = "soft", stroke: str = "line", dash: bool = False, rx: int = 6) -> None:
+    def add_def(self, raw_def: str) -> None:
+        self.defs.append(raw_def)
+
+    def rect(
+        self,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        fill: str = "card",
+        stroke: str | None = "line",
+        dash: bool = False,
+        rx: int = 6,
+        sw: float = 1.2,
+    ) -> None:
+        fc = self.c.get(fill, fill)
+        sc = f' stroke="{self.c.get(stroke, stroke)}" stroke-width="{sw}"' if stroke else ""
         d = ' stroke-dasharray="5 4"' if dash else ""
-        self.parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" '
-            f'fill="{self.c[fill]}" stroke="{self.c[stroke]}" stroke-width="1.5"{d}/>'
-        )
+        self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{fc}"{sc}{d}/>')
+
+    def accent_card(
+        self,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        accent: str = "blue",
+        fill: str = "card",
+        rx: int = 8,
+    ) -> None:
+        self.rect(x, y, w, h, fill=fill, stroke="line", rx=rx, sw=1.2)
+        ac = self.c.get(f"{accent}_line", self.c.get(accent, accent))
+        self.parts.append(f'<rect x="{x + 1:.1f}" y="{y + 1:.1f}" width="{w - 2:.1f}" height="3.2" rx="2" fill="{ac}"/>')
+
+    def pill(
+        self,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        label: str,
+        accent: str = "blue",
+        size: int = 12,
+        bold: bool = True,
+        mono: bool = False,
+    ) -> None:
+        assert est_width(label, size, mono=mono) <= w - 8, f"Pill overflow: {label!r} ({est_width(label, size, mono=mono):.1f} > {w - 8:.1f})"
+        self.rect(x, y, w, h, fill=f"{accent}_bg", stroke=f"{accent}_line", rx=int(h // 2), sw=1.2)
+        self.text(x + w / 2, y + h / 2 + size * 0.36, label, size, accent, "middle", bold=bold, mono=mono)
 
     def text(
         self,
@@ -85,21 +181,31 @@ class Svg:
         anchor: str = "start",
         bold: bool = False,
         halo: bool = False,
+        halo_fill: str = "bg",
+        mono: bool = False,
     ) -> None:
-        assert size in (12, 14, 20), f"Disallowed font size {size}"
         if halo:
             tw = est_width(s, size) + 10.0
             th = size + 5.0
             rx = x - 5.0 if anchor == "start" else (x - tw / 2.0 if anchor == "middle" else x - tw + 5.0)
             ry = y - size - 1.0
             self.parts.append(
-                f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{tw:.1f}" height="{th:.1f}" rx="3" fill="{self.c["bg"]}"/>'
+                f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{tw:.1f}" height="{th:.1f}" rx="3" fill="{self.c.get(halo_fill, halo_fill)}"/>'
             )
         b = ' font-weight="600"' if bold else ""
+        fm = f' font-family="{MONO}"' if mono else ""
+        col = self.c.get(color, color)
         esc = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        self.parts.append(
-            f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{self.c[color]}" text-anchor="{anchor}"{b}>{esc}</text>'
-        )
+        self.parts.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{col}" text-anchor="{anchor}"{b}{fm}>{esc}</text>')
+
+    def _arrow_head(self, x_tip: float, y_tip: float, ux: float, uy: float, col: str, size: float = 6.8) -> None:
+        bx = x_tip - ux * size
+        by = y_tip - uy * size
+        px, py = -uy * (size * 0.48), ux * (size * 0.48)
+        p1 = f"{x_tip:.1f},{y_tip:.1f}"
+        p2 = f"{bx + px:.1f},{by + py:.1f}"
+        p3 = f"{bx - px:.1f},{by - py:.1f}"
+        self.parts.append(f'<polygon points="{p1} {p2} {p3}" fill="{col}"/>')
 
     def line(
         self,
@@ -113,13 +219,25 @@ class Svg:
         dash: bool = False,
         width: float = 1.5,
     ) -> None:
-        ms = f' marker-start="url(#a-{color})"' if arrow_start else ""
-        me = f' marker-end="url(#a-{color})"' if arrow else ""
+        col = self.c.get(color, color)
+        dx, dy = x2 - x1, y2 - y1
+        dist = math.hypot(dx, dy)
+        sx1, sy1, sx2, sy2 = x1, y1, x2, y2
+        if dist > 1e-3:
+            ux, uy = dx / dist, dy / dist
+            if arrow:
+                sx2 -= ux * 5.0
+                sy2 -= uy * 5.0
+            if arrow_start:
+                sx1 += ux * 5.0
+                sy1 += uy * 5.0
         d = ' stroke-dasharray="5 4"' if dash else ""
-        self.parts.append(
-            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
-            f'stroke="{self.c[color]}" stroke-width="{width}"{d}{ms}{me}/>'
-        )
+        self.parts.append(f'<line x1="{sx1:.1f}" y1="{sy1:.1f}" x2="{sx2:.1f}" y2="{sy2:.1f}" stroke="{col}" stroke-width="{width}"{d}/>')
+        if dist > 1e-3:
+            if arrow:
+                self._arrow_head(x2, y2, dx / dist, dy / dist, col)
+            if arrow_start:
+                self._arrow_head(x1, y1, -dx / dist, -dy / dist, col)
 
     def box_label(
         self,
@@ -129,447 +247,663 @@ class Svg:
         h: float,
         line1: str,
         line2: str | None = None,
-        fill: str = "bg",
+        fill: str = "inset",
         stroke: str = "line",
         dash: bool = False,
         title_color: str = "fg",
+        sub_color: str = "mute",
         bold_title: bool = False,
+        rx: int = 6,
     ) -> None:
-        self.rect(x, y, w, h, fill=fill, stroke=stroke, dash=dash)
+        self.rect(x, y, w, h, fill=fill, stroke=stroke, dash=dash, rx=rx)
         cx = x + w / 2
         if line2 is None:
-            assert est_width(line1, 14) <= w - 8, f"Label overflow: {line1!r} ({est_width(line1, 14):.1f} > {w - 8:.1f})"
-            self.text(cx, y + h / 2 + 5, line1, 14, title_color, "middle", bold=bold_title)
+            assert est_width(line1, 13) <= w - 8, f"Label overflow: {line1!r} ({est_width(line1, 13):.1f} > {w - 8:.1f})"
+            self.text(cx, y + h / 2 + 4.5, line1, 13, title_color, "middle", bold=bold_title)
         else:
-            assert est_width(line1, 14) <= w - 8, f"Line1 overflow: {line1!r} ({est_width(line1, 14):.1f} > {w - 8:.1f})"
-            assert est_width(line2, 12) <= w - 8, f"Line2 overflow: {line2!r} ({est_width(line2, 12):.1f} > {w - 8:.1f})"
+            assert est_width(line1, 13) <= w - 8, f"Line1 overflow: {line1!r} ({est_width(line1, 13):.1f} > {w - 8:.1f})"
+            assert est_width(line2, 11) <= w - 8, f"Line2 overflow: {line2!r} ({est_width(line2, 11):.1f} > {w - 8:.1f})"
             mid = y + h / 2
-            self.text(cx, mid - 3, line1, 14, title_color, "middle", bold=bold_title)
-            self.text(cx, mid + 15, line2, 12, "mute", "middle")
+            self.text(cx, mid - 3, line1, 13, title_color, "middle", bold=bold_title)
+            self.text(cx, mid + 13.5, line2, 11, sub_color, "middle")
+
+    def header(self, tag: str, title: str, subtitle: str, accent: str = "blue") -> None:
+        tw = est_width(tag, 11, mono=True) + 28
+        self.pill(32, 22, tw, 22, tag, accent=accent, size=11, bold=True, mono=True)
+        self.text(32, 70, title, 21, "fg", bold=True)
+        self.text(32, 94, subtitle, 13, "mute")
 
     def render(self) -> str:
-        marks = "".join(
-            f'<marker id="a-{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
-            f'<path d="M0,0 L10,5 L0,10 z" fill="{self.c[k]}"/></marker>'
-            for k in self.markers
-        )
+        defs_block = f"<defs>{''.join(self.defs)}</defs>\n" if self.defs else ""
         return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {self.h}" width="100%" font-family="{FONT}">\n'
-            f"<defs>{marks}</defs>\n"
-            f'<rect x="0" y="0" width="1200" height="{self.h}" fill="{self.c["bg"]}"/>\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="100%" font-family="{FONT}">\n'
+            f"{defs_block}"
+            f'<rect x="0" y="0" width="{self.w}" height="{self.h}" rx="10" fill="{self.c["bg"]}"/>\n'
+            f'<rect x="1" y="1" width="{self.w - 2}" height="{self.h - 2}" rx="10" fill="none" stroke="{self.c["line"]}" stroke-width="1.2"/>\n'
             + "\n".join(self.parts)
             + "\n</svg>\n"
         )
 
 
-def architecture(c: dict[str, str], lang: str) -> str:
-    """Accent colors used (2): blue (vak runtime core), green (application layer written by developers)."""
+def hero_banner(lang: str = "zh") -> str:
+    """Pure vector 1280x640 (2:1) midnight cyan-violet hero banner for voice-agent-kit (zero frosted glass, infinite clarity)."""
     zh = lang == "zh"
-    s = Svg(656, c, markers=("mute", "blue", "green"))
+    c = PAL["dark"]
+    s = Svg(640, c, width=1280)
+
+    # Explicit subtle architectural coordinate grid lines (avoids <pattern> incompatibilities across SVG 1.1 renderers)
+    for gx in range(64, 1280, 64):
+        s.parts.append(f'<line x1="{gx}" y1="2" x2="{gx}" y2="638" stroke="#0b1122" stroke-width="0.8"/>')
+    for gy in range(64, 640, 64):
+        s.parts.append(f'<line x1="2" y1="{gy}" x2="1278" y2="{gy}" stroke="#0b1122" stroke-width="0.8"/>')
+
+    # Top GitHub mark + repository slug
+    s.parts.append(
+        '<g transform="translate(56, 42)">'
+        '<path fill="#f1f5f9" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 '
+        '0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795'
+        '.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 '
+        '0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405'
+        'c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925'
+        '.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>'
+        "</g>"
+    )
+    s.text(92, 59, "wananing /", 16, "mute", mono=True)
+    s.text(196, 59, "voice-agent-kit", 16, "fg", bold=True, mono=True)
+    s.text(1224, 59, "MIT License · Python 3.11+ · Package: vak", 13, "mute", "end", mono=True)
+
+    # Right-side Vector Optical Routing Sphere + Isometric Kernel Cube + 4 Refracted Pipeline Beams
+    cx, cy, r = 934.0, 276.0, 128.0
+    # Incoming sinusoidal acoustic ribbons from x=684 to x=806 (solid interpolated blues/indigos)
+    for phase, col in ((0.0, "#38bdf8"), (1.1, "#4f46e5"), (2.2, "#6b21a8")):
+        pts = []
+        for step in range(45):
+            u = step / 44.0
+            wx = 684.0 + u * (cx - r - 684.0)
+            amp = 26.0 * math.sin(u * math.pi)
+            wy = cy + amp * math.sin(u * 9.0 + phase)
+            pts.append(f"{wx:.1f},{wy:.1f}")
+        s.parts.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{col}" stroke-width="1.6"/>')
+
+    # Optical sphere + concentric reticle rings
+    s.parts.append(
+        f'<circle cx="{cx}" cy="{cy}" r="{r + 36}" fill="none" stroke="#0f1a33" stroke-width="1.0"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r + 18}" fill="none" stroke="#1e293b" stroke-width="1.0" stroke-dasharray="3 6"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#080e1f" stroke="#6366f1" stroke-width="1.8"/>'
+        f'<path d="M {cx - r:.1f} {cy:.1f} A {r:.1f} {r:.1f} 0 0 1 {cx:.1f} {cy - r:.1f}" fill="none" stroke="#38bdf8" stroke-width="2.0"/>'
+        f'<path d="M {cx:.1f} {cy - r:.1f} A {r:.1f} {r:.1f} 0 0 1 {cx + r:.1f} {cy:.1f}" fill="none" stroke="#c084fc" stroke-width="2.0"/>'
+    )
+    # Waveform bars inside sphere (cyan -> indigo -> violet solid hex)
+    for i in range(25):
+        t = i / 24.0
+        u = t * 2.0 - 1.0
+        bh = max(6.0, 126.0 * math.exp(-2.8 * u * u) * (0.6 + 0.4 * abs(math.cos(i * 0.8))))
+        bx = cx - 84.0 + i * 7.0
+        s.parts.append(f'<rect x="{bx - 1.3:.1f}" y="{cy - bh / 2:.1f}" width="2.6" height="{bh:.1f}" rx="1.3" fill="{brand_grad(t)}"/>')
+
+    # Isometric precision prism outline inside right half of sphere
+    px0, py0 = cx + 18.0, cy
+    s.parts.append(
+        f'<polygon points="{px0},{py0 - 58} {px0 + 52},{py0 - 30} {px0 + 52},{py0 + 30} {px0},{py0 + 58} {px0 - 52},{py0 + 30} {px0 - 52},{py0 - 30}" '
+        f'fill="#0b152b" stroke="#818cf8" stroke-width="1.5"/>'
+        f'<polyline points="{px0 - 52},{py0 - 30} {px0},{py0} {px0 + 52},{py0 - 30}" fill="none" stroke="#38bdf8" stroke-width="1.2"/>'
+        f'<line x1="{px0}" y1="{py0}" x2="{px0}" y2="{py0 + 58}" stroke="#c084fc" stroke-width="1.2"/>'
+    )
+
+    # 4 Refracted crisp pipeline beams exiting to the right (x=px0+52 -> 1126)
+    beams = [
+        (cy - 96, "#38bdf8", "blue", "cascade"),
+        (cy - 32, "#34d399", "green", "half_cascade"),
+        (cy + 32, "#c084fc", "purple", "s2s"),
+        (cy + 96, "#fbbf24", "orange", "full_duplex"),
+    ]
+    for ty, hex_col, acc, bname in beams:
+        s.parts.append(f'<line x1="{px0 + 52:.1f}" y1="{py0:.1f}" x2="1126" y2="{ty:.1f}" stroke="{hex_col}" stroke-width="2.0"/>')
+        s.pill(1128, ty - 12, 106, 24, bname, accent=acc, size=11, mono=True)
+
+    # Main Left Typography
+    s.parts.append('<text x="56" y="198" font-size="74" font-weight="700" fill="#ffffff" letter-spacing="-1.5">Voice Agent</text>')
+    s.parts.append(gradient_text_svg(56, 286, "Runtime Kit", 76, letter_spacing="-1.5"))
+
     s.text(
-        32,
-        52,
-        "vak 运行时分层架构" if zh else "Layered Architecture of voice-agent-kit (vak)",
+        56,
+        342,
+        "协议驱动、支持四类链路无缝切换的实时语音 Agent 运行时"
+        if zh
+        else "Specification-Driven Python Runtime for Real-Time Voice Agents",
         20,
+        "sub",
         bold=True,
     )
     s.text(
-        32,
-        78,
-        "业务层仅声明四份配置与工具函数；回合协议、打断仲裁、工具收口与四类链路适配由中间运行时统一提供"
+        56,
+        372,
+        "内置 va/1 回合协议、三级代际打断仲裁、六终态工具收口、小智 ESP32 免改刷桥接与分段延迟 Trace"
         if zh
-        else "Application code supplies four declarative files; turn protocol, arbitration, closure, and pipeline adaptation live in the runtime",
+        else "Built-in va/1 turn protocol, 3-stage generation fencing, 6-state tool closure & ESP32 bridge",
         14,
         "mute",
     )
 
-    # Left: Client & Hardware Bridge (x=32..236)
-    s.rect(32, 112, 204, 388)
-    s.text(134, 140, "终端与设备接入" if zh else "Clients & Firmware", 14, anchor="middle", bold=True)
-    client_items = (
+    pills = (
         [
-            ("浏览器 / 原生客户端", "原生 va/1 协议"),
-            ("xiaozhi-esp32 固件", "协议桥接网关接入"),
+            ("va/1 回合协议", "blue"),
+            ("三级代际打断", "green"),
+            ("六终态工具收口", "orange"),
+            ("xiaozhi-esp32 桥接", "purple"),
+            ("分段 JSONL Trace", "indigo"),
         ]
         if zh
         else [
-            ("Browser / Native", "Native va/1 protocol"),
-            ("xiaozhi-esp32 MCU", "Via Xiaozhi bridge"),
+            ("va/1 Protocol", "blue"),
+            ("3-Stage Barge-In", "green"),
+            ("6-State Closure", "orange"),
+            ("ESP32 Bridge", "purple"),
+            ("JSONL Trace & Bench", "indigo"),
         ]
     )
-    for idx, (t1, t2) in enumerate(client_items):
-        s.box_label(48, 158 + idx * 62, 172, 50, t1, t2)
+    px = 56.0
+    for plabel, paccent in pills:
+        pw = est_width(plabel, 13) + 26.0
+        s.pill(px, 404, pw, 32, plabel, accent=paccent, size=13, bold=True)
+        px += pw + 10.0
 
-    s.line(48, 294, 220, 294, "line", arrow=False)
-    s.text(134, 318, "通信协议 va/1" if zh else "Wire Protocol va/1", 14, "blue", "middle", bold=True)
-    proto_lines = (
-        ["WebSocket JSON 控制帧", "16 字节头二进制音频帧", "帧级 turn_id + 序号续传", "客户端播放进度回执"]
-        if zh
-        else ["WebSocket JSON control", "16-byte audio frame header", "Per-frame turn_id & seq", "Client playback receipts"]
-    )
-    for idx, pl in enumerate(proto_lines):
-        s.text(134, 342 + idx * 20, pl, 12, "mute", "middle")
-
-    s.line(236, 205, 286, 205, "mute", arrow=True)
-    s.line(288, 235, 238, 235, "mute", arrow=True)
-
-    # Center: vak runtime (x=288..928)
-    s.rect(288, 112, 640, 388, fill="bg", stroke="blue")
-    s.text(306, 140, "vak 核心运行时（无厂商硬编码分支）" if zh else "vak Core Runtime (vendor-neutral policy layer)", 14, "blue", bold=True)
-
-    s.rect(306, 156, 604, 52)
-    s.text(322, 177, "传输与会话网关 (transport & bridge)" if zh else "Transport & Protocol Gateway", 14, bold=True)
-    s.text(
-        322,
-        196,
-        "协议编解码 · 下行实时节拍流控 (pacing) · 断线 30 s 序号续传 · xiaozhi-esp32 桥接"
-        if zh
-        else "va/1 codec · 1x real-time downlink pacing · 30 s reconnect resume · xiaozhi-esp32 bridge",
-        12,
-        "mute",
-    )
-
-    s.text(
-        306,
-        234,
-        "核心状态机与仲裁层（对应 docs/specs/ 01–06 规范）"
-        if zh
-        else "Core state machines & invariants (specified in docs/specs/ 01–06)",
-        12,
-        "mute",
-    )
-    core_boxes = (
+    # Clean Horizontal Hairline + 3-Column Bottom Specification Strip (NO frosted glass)
+    s.line(56, 496, 1224, 496, "line", width=1.2, arrow=False)
+    cols = (
         [
-            ("回合状态机", "PTT 与开放麦统一"),
-            ("输出仲裁器", "三级代际围栏"),
-            ("工具收口层", "A0–A3 与六终态"),
-            ("上下文记录", "本地权威状态源"),
-            ("Trace 评测", "分段首音与回归"),
+            (56, "4", (0.0, 0.25), "类链路零改码切换", "级联 · 半级联 · 端到端 S2S · 原生全双工"),
+            (456, "6", (0.42, 0.65), "种工具确定性收口终态", "前置校验门控 · 幂等保护 · 静默直报路线"),
+            (884, "1072", (0.72, 1.0), "项自动化契约测试", "内置零密钥离线仿真组件与 vak bench 测速"),
         ]
         if zh
         else [
-            ("Turn Engine", "PTT & open-mic"),
-            ("Arbiter", "3-stage fence"),
-            ("Tool Closure", "A0–A3 routes"),
-            ("Context", "Local authority"),
-            ("Trace & Eval", "Stage timings"),
+            (56, "4", (0.0, 0.25), "Interchangeable Pipelines", "Cascade · Half-Cascade · Native S2S · Duplex"),
+            (456, "6", (0.42, 0.65), "Deterministic Tool States", "Mandatory write gates · Idempotency · Verbatim"),
+            (884, "1072", (0.72, 1.0), "Automated Contract Tests", "Offline zero-key simulation & vak bench"),
         ]
     )
-    bw, bgap = 111.2, 12.0
-    for idx, (a, b) in enumerate(core_boxes):
-        bx = 306 + idx * (bw + bgap)
-        s.box_label(bx, 246, bw, 58, a, b, fill="blue_bg", stroke="blue", bold_title=True)
+    for idx, (mx, num, trng, mtitle, msub) in enumerate(cols):
+        if idx > 0:
+            s.line(mx - 26, 518, mx - 26, 596, "line", width=1.2, arrow=False)
+        s.parts.append(gradient_text_svg(mx, 574, num, 52, letter_spacing="-1.0", t_range=trng))
+        num_w = len(num) * 31 + 16
+        s.text(mx + num_w, 550, mtitle, 16, "fg", bold=True)
+        s.text(mx + num_w, 576, msub, 13, "mute")
 
-    s.line(556, 310, 556, 346, "mute", arrow=True)
-    s.line(660, 346, 660, 310, "mute", arrow=True)
-    s.text(546, 333, "9 个统一操作原语" if zh else "9 upstream primitives", 12, "mute", "end")
-    s.text(670, 333, "标准化上游事件流" if zh else "Normalized events", 12, "mute")
+    return s.render()
+
+
+def architecture(c: dict[str, str], lang: str) -> str:
+    zh = lang == "zh"
+    s = Svg(676, c)
+    s.header(
+        "VAK RUNTIME LAYERED ARCHITECTURE",
+        "voice-agent-kit (vak) 分层运行时架构" if zh else "Layered Architecture of voice-agent-kit (vak)",
+        "业务层仅编写四份声明与工具文件；回合协议、三级代际仲裁、六终态收口与四链路能力降级由内核统一提供"
+        if zh
+        else "Application code supplies four declarative files; turn protocol, arbitration, closure, and pipeline adaptation live in the runtime",
+        accent="blue",
+    )
+
+    # Left Column: Clients & Firmware (x=32..256)
+    s.accent_card(32, 114, 224, 410, accent="indigo")
+    s.text(144, 142, "终端与固件接入" if zh else "Clients & Firmware", 14, "fg", "middle", bold=True)
+    s.box_label(48, 160, 192, 54, "浏览器 / 原生客户端" if zh else "Browser / Native App", "clients/web 参考实现" if zh else "clients/web reference", fill="inset", stroke="indigo_line", bold_title=True)
+    s.box_label(48, 224, 192, 54, "xiaozhi-esp32 硬件固件" if zh else "xiaozhi-esp32 Firmware", "经 vak bridge xiaozhi 接入" if zh else "Via vak bridge xiaozhi", fill="orange_bg", stroke="orange_line", bold_title=True)
+
+    s.line(48, 294, 240, 294, "line", arrow=False)
+    s.pill(72, 308, 144, 22, "Wire Protocol va/1", accent="blue", size=11, mono=True)
+    proto_specs = (
+        [
+            "WebSocket JSON 控制信令",
+            "16 字节头二进制音频帧",
+            "帧级 turn_id + u32 序号",
+            "断线 30 s 窗口序号续传",
+            "DAC 实际播放样本回执",
+            "ping / pong 时钟偏移锚点",
+        ]
+        if zh
+        else [
+            "WebSocket JSON control",
+            "16-byte binary frame header",
+            "Per-frame turn_id & u32 seq",
+            "30 s reconnect frame resume",
+            "DAC-consumed play receipts",
+            "ping / pong clock anchors",
+        ]
+    )
+    for idx, ps in enumerate(proto_specs):
+        s.text(144, 352 + idx * 24, ps, 12, "sub" if idx % 2 == 0 else "mute", "middle")
+
+    s.line(256, 206, 306, 206, "blue", arrow=True)
+    s.line(308, 240, 258, 240, "indigo", arrow=True)
+
+    # Center Kernel: vak Runtime (x=308..992)
+    s.accent_card(308, 114, 684, 410, accent="blue")
+    s.text(328, 142, "vak 核心运行时（零厂商名硬编码分支）" if zh else "vak Core Runtime (zero vendor-name branches)", 14, "blue", bold=True)
+    s.pill(838, 126, 136, 20, "docs/specs/ 01–06", accent="blue", size=11, mono=True)
+
+    s.rect(328, 158, 644, 54, fill="inset", stroke="line_hi", rx=6)
+    s.text(344, 179, "传输与协议网关层 (vak.transport & vak.bridge)" if zh else "Transport & Protocol Gateway (vak.transport & vak.bridge)", 13, "fg", bold=True)
+    s.text(
+        344,
+        198,
+        "va/1 帧编解码 · lead_ms 下行节拍流控 · 断线缓存补发 · xiaozhi-esp32 会话桥接与端侧 MCP 代理"
+        if zh
+        else "va/1 codec · lead_ms downlink pacing · reconnect ring buffer · xiaozhi-esp32 bridge & MCP proxy",
+        11,
+        "mute",
+    )
+
+    s.text(328, 234, "链路无关状态机与策略内核 (vak.core)" if zh else "Pipeline-Independent Policy Kernel (vak.core)", 12, "mute", bold=True)
+    core_mods = (
+        [
+            ("回合状态机", "PTT / 开放麦统一", "blue"),
+            ("输出仲裁器", "三级代际围栏", "indigo"),
+            ("工具收口层", "A0–A3 · 六终态", "purple"),
+            ("权威上下文", "按实听回执截断", "green"),
+            ("Trace 评测", "分段首音 · L0/L1", "orange"),
+        ]
+        if zh
+        else [
+            ("Turn Engine", "PTT & open-mic", "blue"),
+            ("Arbiter", "3-stage fence", "indigo"),
+            ("Tool Closure", "A0–A3 · 6 states", "purple"),
+            ("ContextStore", "Receipt truncate", "green"),
+            ("Trace & Eval", "Stages · L0/L1", "orange"),
+        ]
+    )
+    mw, mgap = 119.2, 12.0
+    for idx, (m1, m2, macc) in enumerate(core_mods):
+        mx = 328 + idx * (mw + mgap)
+        s.box_label(mx, 246, mw, 60, m1, m2, fill=f"{macc}_bg", stroke=f"{macc}_line", bold_title=True)
+
+    s.line(604, 312, 604, 350, "blue", arrow=True)
+    s.line(696, 350, 696, 312, "green", arrow=True)
+    s.text(592, 335, "9 个统一操作原语" if zh else "9 upstream primitives", 12, "blue", "end", bold=True)
+    s.text(708, 335, "标准化事件流" if zh else "Normalized events", 12, "green", bold=True)
 
     s.text(
-        306,
-        372,
-        "上游链路适配层（按能力声明文件优雅降级，支持 vak probe 实测回写）"
+        328,
+        374,
+        "上游链路适配层（按 YAML 能力声明优雅降级，支持 vak probe 实测写回）"
         if zh
-        else "Pipeline adapters (capability-driven degradation; empirical probing via vak probe)",
+        else "Upstream Pipeline Adapters (capability-driven degradation; empirical probing via vak probe)",
         12,
         "mute",
+        bold=True,
     )
     pipes = (
         [
-            ("cascade", "STT → LLM → TTS"),
-            ("half_cascade", "音频 LLM → TTS"),
-            ("s2s", "端到端实时模型"),
-            ("full_duplex", "原生全双工模型"),
+            ("cascade", "STT → LLM → TTS", "blue"),
+            ("half_cascade", "音频 LLM → TTS", "indigo"),
+            ("s2s", "端到端实时模型", "purple"),
+            ("full_duplex", "原生全双工模型", "green"),
         ]
         if zh
         else [
-            ("cascade", "STT → LLM → TTS"),
-            ("half_cascade", "Audio LLM → TTS"),
-            ("s2s", "Realtime S2S model"),
-            ("full_duplex", "Native duplex model"),
+            ("cascade", "STT → LLM → TTS", "blue"),
+            ("half_cascade", "Audio LLM → TTS", "indigo"),
+            ("s2s", "Realtime S2S model", "purple"),
+            ("full_duplex", "Native duplex model", "green"),
         ]
     )
-    pw, pgap = 142.0, 12.0
-    for idx, (a, b) in enumerate(pipes):
-        px = 306 + idx * (pw + pgap)
-        s.box_label(px, 384, pw, 58, a, b, fill="soft", stroke="line", bold_title=True)
+    pw, pgap = 152.0, 12.0
+    for idx, (p1, p2, pacc) in enumerate(pipes):
+        px = 328 + idx * (pw + pgap)
+        s.box_label(px, 386, pw, 60, p1, p2, fill="inset", stroke=f"{pacc}_line", bold_title=True)
 
+    s.rect(328, 462, 644, 44, fill="elev", stroke="line", rx=6)
     s.text(
-        306,
-        476,
-        "配套 CLI 工具链：vak new · vak run · vak bridge xiaozhi · vak probe · vak trace · vak eval · vak bench"
-        if zh
-        else "CLI toolchain: vak new · vak run · vak bridge xiaozhi · vak probe · vak trace · vak eval · vak bench",
+        650,
+        489,
+        "CLI:  vak new  ·  vak run  ·  vak bridge xiaozhi  ·  vak probe  ·  vak trace  ·  vak eval  ·  vak bench",
         12,
-        "mute",
+        "sub",
+        "middle",
+        mono=True,
     )
 
-    # Right: Developer Application Files (x=968..1168)
-    s.rect(968, 112, 200, 388, fill="green_bg", stroke="green")
-    s.text(1068, 140, "业务层编写（4 份文件）" if zh else "Application Layer", 14, "green", "middle", bold=True)
+    # Right Column: Application Layer (x=1036..1248)
+    s.accent_card(1036, 114, 212, 410, accent="green")
+    s.text(1142, 142, "业务层编写 (4 份文件)" if zh else "Application Layer", 14, "green", "middle", bold=True)
     app_files = (
         [
-            ("agent.yaml", "链路拓扑与厂商配置"),
-            ("persona.yaml", "角色提示词与音色"),
-            ("tools.py", "@tool 异步工具与校验"),
-            ("state_schema.yaml", "结构化会话状态定义"),
+            ("agent.yaml", "选链路与厂商配置"),
+            ("persona.yaml", "分节人设与音色"),
+            ("tools.py", "@tool 门控与幂等键"),
+            ("state_schema.yaml", "状态块与生效策略"),
         ]
         if zh
         else [
             ("agent.yaml", "Pipeline & providers"),
-            ("persona.yaml", "Instructions & voice"),
-            ("tools.py", "@tool & gate rules"),
+            ("persona.yaml", "Persona & voice"),
+            ("tools.py", "@tool gates & keys"),
             ("state_schema.yaml", "Tracked state schema"),
         ]
     )
-    for idx, (a, b) in enumerate(app_files):
-        fy = 162 + idx * 78
-        s.box_label(982, fy, 172, 60, a, b, fill="bg", stroke="green", bold_title=True)
-    s.line(968, 306, 930, 306, "green", arrow=True)
+    for idx, (f1, f2) in enumerate(app_files):
+        s.box_label(1052, 166 + idx * 84, 180, 64, f1, f2, fill="inset", stroke="green_line", bold_title=True)
+    s.line(1036, 318, 994, 318, "green", arrow=True)
 
-    # Bottom: Providers (y=532..626)
-    s.line(608, 500, 608, 530, "mute", arrow=True)
-    s.rect(32, 532, 1136, 96)
-    s.text(48, 558, "已内置适配器" if zh else "Providers", 14, bold=True)
-    rows = (
+    # Bottom Providers Matrix (y=552..652)
+    s.line(650, 524, 650, 550, "mute", arrow=True)
+    s.rect(32, 552, 1216, 100, fill="card", stroke="line_hi", rx=8)
+    s.text(50, 580, "已内置厂商适配" if zh else "Built-in Providers", 14, "fg", bold=True)
+
+    p_rows = (
         [
-            ("STT", "火山引擎双向流式 · 阿里云 Paraformer · Deepgram · AssemblyAI · OpenAI · 本地 FunASR"),
-            ("LLM", "任意 OpenAI 兼容接口 · 火山方舟（默认关闭 thinking）· 阿里云百炼（默认关闭 thinking）"),
-            ("TTS", "火山引擎 v3（token 级双向流）· 阿里云 CosyVoice · OpenAI · 自托管 CosyVoice"),
+            ("STT", "火山引擎双向流式 (bigmodel_async) · 阿里云 Paraformer · Deepgram · AssemblyAI · OpenAI · 本地 FunASR"),
+            ("LLM", "任意 OpenAI 兼容接口 · 火山方舟（默认关闭 thinking + fast 层）· 阿里云百炼（默认关闭 thinking）"),
+            ("TTS", "火山引擎 v3（token 级双向流复用会话）· 阿里云 CosyVoice · OpenAI · 自托管 CosyVoice"),
         ]
         if zh
         else [
-            ("STT", "Volcengine Bi-Stream · Aliyun Paraformer · Deepgram · AssemblyAI · OpenAI · FunASR"),
-            ("LLM", "OpenAI-compatible · Volcengine Ark (thinking off) · Aliyun Bailian (thinking off)"),
-            ("TTS", "Volcengine v3 (token-stream) · Aliyun CosyVoice · OpenAI · Self-hosted CosyVoice"),
+            ("STT", "Volcengine Bi-Stream · Aliyun Paraformer · Deepgram · AssemblyAI · OpenAI · Self-hosted FunASR"),
+            ("LLM", "OpenAI-compatible · Volcengine Ark (thinking off + fast tier) · Aliyun Bailian (thinking off)"),
+            ("TTS", "Volcengine v3 (token-level bi-stream) · Aliyun CosyVoice · OpenAI · Self-hosted CosyVoice"),
         ]
     )
-    for idx, (k, v) in enumerate(rows):
-        s.text(158 if zh else 140, 558 + idx * 23, k, 12, "blue", bold=True)
-        s.text(198 if zh else 180, 558 + idx * 23, v, 12, "mute")
+    for idx, (pk, pv) in enumerate(p_rows):
+        s.pill(174 if zh else 184, 566 + idx * 26, 48, 20, pk, accent="blue", size=11, mono=True)
+        s.text(232 if zh else 242, 580 + idx * 26, pv, 12, "sub")
 
-    s.text(806, 558, "S2S", 12, "blue", bold=True)
-    s.text(856, 558, "OpenAI Realtime · Qwen-Omni Realtime", 12, "mute")
-    s.text(806, 581, "Duplex", 12, "blue", bold=True)
-    s.text(856, 581, "Moshi 原生全双工" if zh else "Moshi native full-duplex", 12, "mute")
-    s.text(806, 604, "Mock", 12, "blue", bold=True)
-    s.text(856, 604, "零密钥本地离线仿真组件" if zh else "Offline deterministic simulators", 12, "mute")
+    r_rows = [
+        ("S2S", "purple", "OpenAI Realtime GA · Qwen-Omni Realtime"),
+        ("Duplex", "green", "Moshi 原生全双工" if zh else "Moshi native full-duplex"),
+        ("Mock", "orange", "离线零密钥确定性仿真组件" if zh else "Zero-key deterministic simulators"),
+    ]
+    for idx, (rk, racc, rv) in enumerate(r_rows):
+        s.pill(872, 566 + idx * 26, 62, 20, rk, accent=racc, size=11, mono=True)
+        s.text(944, 580 + idx * 26, rv, 12, "sub")
+
     return s.render()
 
 
 def barge_in(c: dict[str, str], lang: str) -> str:
-    """Accent colors used (2): blue (active generation 1 audio stream), orange (barge-in fence & truncation)."""
     zh = lang == "zh"
-    s = Svg(684, c, markers=("mute", "blue", "orange"))
-    s.text(
-        32,
-        52,
-        "打断与代际冲刷时序（Barge-In & Generation Fencing）"
+    s = Svg(688, c)
+    s.header(
+        "BARGE-IN & 3-STAGE GENERATION FENCING",
+        "打断与三级代际冲刷时序（实听回执截断与迟到帧拦截）"
         if zh
-        else "Barge-In Sequence: Generation Fencing and Playback-Receipt Truncation",
-        20,
-        bold=True,
-    )
-    s.text(
-        32,
-        78,
-        "用户在播报中途插话或按键：端侧立即停播并上报实际已播毫秒数，服务端递增代际丢弃在途残余帧并精确截断上下文"
+        else "Barge-In Sequence: Three-Stage Generation Fencing & Playback-Receipt Truncation",
+        "用户在播报中途按键或开口：终端单周期停播并上报实听毫秒数，运行时递增 generation 冲刷队列并拦截网络在途旧包"
         if zh
         else "Mid-utterance interruption: local stop within one tick, playback-receipt context truncation, and stale-generation rejection",
-        14,
-        "mute",
+        accent="orange",
     )
 
-    D, V, U = 200.0, 600.0, 1000.0
-    headers = (
-        [(D, "客户端 / 硬件设备"), (V, "vak 运行时"), (U, "上游模型 / TTS")]
+    D, V, U = 216.0, 640.0, 1064.0
+    lanes = (
+        [(D, "终端 / 硬件固件", "indigo"), (V, "vak 运行时内核", "blue"), (U, "上游模型 / 流式 TTS", "purple")]
         if zh
-        else [(D, "Client / Device"), (V, "vak Runtime"), (U, "Upstream Model / TTS")]
+        else [(D, "Client / Device", "indigo"), (V, "vak Core Runtime", "blue"), (U, "Upstream Model / TTS", "purple")]
     )
-    for x, name in headers:
-        s.box_label(x - 96, 102, 192, 36, name, fill="soft", stroke="line", bold_title=True)
-        s.line(x, 138, x, 654, "line", arrow=False)
+    for lx, lname, lacc in lanes:
+        s.accent_card(lx - 112, 114, 224, 40, accent=lacc)
+        s.text(lx, 139, lname, 13, "fg", "middle", bold=True)
+        s.line(lx, 154, lx, 660, "line_hi", arrow=False, width=1.4)
 
     def msg(y: float, a: float, b: float, label: str, color: str = "mute", dash: bool = False) -> None:
-        end = b - 5 if b > a else b + 5
-        s.line(a, y, end, y, color, arrow=True, dash=dash)
+        end = b - 4 if b > a else b + 4
+        s.line(a, y, end, y, color, arrow=True, dash=dash, width=1.6)
         mid = (a + b) / 2
-        t_col = color if color != "mute" else "fg"
-        s.text(mid, y - 7, label, 12, t_col, "middle", halo=True)
+        t_col = color if color != "mute" else "sub"
+        s.text(mid, y - 8, label, 12, t_col, "middle", bold=(color != "mute"), halo=True, mono=True)
 
-    y = 172
-    msg(y, D, V, "turn.start {turn_1} · 上行音频帧 · turn.end" if zh else "turn.start {turn_1} · audio frames · turn.end")
+    y = 188
+    msg(y, D, V, "turn.start {turn_1} · audio frames · turn.end")
     y += 36
     msg(y, V, U, "commit_turn · request_response")
     y += 36
-    msg(y, U, V, "流式文本与音频块（generation = 1）" if zh else "streaming text & audio chunks (generation = 1)", "blue")
+    msg(y, U, V, "sentence + audio chunks (generation = 1)", "blue")
     y += 36
-    msg(y, V, D, "tts.start · tts.sentence_start · 按实时节拍下发音频" if zh else "tts.start · tts.sentence_start · paced audio frames", "blue")
+    msg(y, V, D, "tts.start · tts.sentence_start · paced audio (gen = 1)", "blue")
     y += 28
 
-    s.line(32, y, 1168, y, "orange", arrow=False, dash=True)
-    s.text(
-        44,
-        y + 18,
-        "播报中途用户按下按键或触发开放麦语音打断" if zh else "User interrupts mid-sentence (button press or open-mic speech onset)",
-        12,
-        "orange",
-        bold=True,
-    )
-    y += 34
+    s.line(32, y, 1248, y, "orange", arrow=False, dash=True, width=1.6)
+    s.pill(44, y + 8, 344 if zh else 390, 22, "播报中途触发用户打断（按键按下或开放麦语音起始）" if zh else "Mid-sentence user barge-in (button press or speech onset)", accent="orange", size=11)
+    y += 40
 
     s.box_label(
-        D - 154,
+        D - 168,
         y,
-        308,
-        46,
-        "单帧周期内立即停止本地播放" if zh else "Stop local playback in one tick",
-        "本地播放代际 +1，记录已播毫秒数" if zh else "Local generation + 1; record played_ms",
+        336,
+        50,
+        "1. 单事件周期内立即停止本地扬声器播放" if zh else "1. Stop local DAC playout within one tick",
+        "本地 play_gen + 1，统计 DAC 实际消费样本毫秒数" if zh else "Increment local play_gen; compute exact played_ms",
         fill="orange_bg",
-        stroke="orange",
+        stroke="orange_line",
+        bold_title=True,
     )
-    y += 66
+    y += 70
     msg(y, D, V, "playback.interrupted {played_ms} · abort · turn.start {turn_2}", "orange")
     y += 18
 
     s.box_label(
-        V - 166,
+        V - 202,
         y,
-        332,
-        46,
-        "仲裁器 generation + 1，清空队列" if zh else "Arbiter generation + 1; flush queue",
-        "按回执 played_ms 截断本地权威上下文" if zh else "Truncate local context to played_ms",
+        404,
+        50,
+        "2. 仲裁器 generation + 1（入队/授权/发包三处围栏）" if zh else "2. Arbiter generation + 1 (enqueue/grant/send fences)",
+        "按客户端回执 played_ms 将本地权威上下文截断至实听文本" if zh else "Truncate authoritative ContextStore to played_ms",
         fill="orange_bg",
-        stroke="orange",
+        stroke="orange_line",
+        bold_title=True,
     )
-    y += 66
-    msg(y, V, U, "cancel_response · truncate(audio_end_ms) · 闭合在途工具" if zh else "cancel_response · truncate(audio_end_ms) · close pending tools", "orange")
+    y += 70
+    msg(y, V, U, "cancel_response · truncate(audio_end_ms) · close_tools", "orange")
     y += 38
-    msg(y, U, V, "网络在途迟到音频包（generation = 1）" if zh else "late in-flight audio frames (generation = 1)", "mute", dash=True)
-    s.text(
-        V + 14,
-        y + 18,
-        "代际校验不匹配：在网关侧直接丢弃，不进入新回合" if zh else "Rejected at generation fence: never leaks into turn_2",
-        12,
-        "orange",
-        halo=True,
+    msg(y, U, V, "in-flight stale audio delta (generation = 1)", "mute", dash=True)
+    s.pill(
+        V + 16,
+        y + 6,
+        352 if zh else 366,
+        22,
+        "代际不匹配 (gen 1 != gen 2)：网关当场丢弃，零串音" if zh else "Stale generation (1 != 2): dropped at fence, zero leak",
+        accent="orange",
+        size=11,
     )
     y += 46
     msg(y, V, D, "flush.start · flush.end · tts.stop {interrupted}", "orange")
     y += 36
-    msg(y, V, D, "turn.closed {turn_1, interrupted} → 无缝进入 turn_2 推理" if zh else "turn.closed {turn_1, interrupted} → turn_2 proceeds cleanly")
+    msg(y, V, D, "turn.closed {turn_1, interrupted} → turn_2 active", "green")
     return s.render()
 
 
 def xiaozhi_bridge(c: dict[str, str], lang: str) -> str:
-    """Accent colors used (3): orange (ESP32 hardware & wire protocol), blue (XiaozhiBridgeSession adapter), green (vak 4 pipelines)."""
+    """Exquisite, protocol-accurate 3-tier + wire-bus blueprint for `vak bridge xiaozhi` (zero blur, high technical density)."""
     zh = lang == "zh"
-    s = Svg(520, c, markers=("mute", "orange", "blue", "green"))
-    s.text(
-        32,
-        52,
-        "xiaozhi-esp32 硬件固件免改刷桥接拓扑（vak bridge xiaozhi）"
+    s = Svg(668, c)
+    s.header(
+        "XIAOZHI-ESP32 HARDWARE PROTOCOL BRIDGE · VAK BRIDGE XIAOZHI",
+        "xiaozhi-esp32 硬件固件免改刷桥接架构与帧级协议映射"
         if zh
-        else "Zero-Reflash Hardware Bridge for xiaozhi-esp32 Firmware (vak bridge xiaozhi)",
-        20,
-        bold=True,
-    )
-    s.text(
-        32,
-        78,
-        "在不重刷 ESP32 固件的前提下，将轻量连接级设备协议映射为带 turn_id、代际冲刷与 MCP 代理的标准化运行时会话"
+        else "Zero-Reflash Hardware Bridge Architecture & Wire Mapping for xiaozhi-esp32",
+        "在不修改与重刷 ESP32 固件的前提下，弥合轻量连接级硬件协议与 vak 回合级代际仲裁、四链路切换及 MCP 工具收口间的语义差"
         if zh
-        else "Maps xiaozhi-esp32's connection-level wire protocol onto vak's turn-fenced state machine and four interchangeable pipelines",
-        14,
-        "mute",
+        else "Translates stock ESP32 connection-level Opus/JSON streams into turn-fenced va/1 sessions with 1x pacing and MCP tool closure",
+        accent="orange",
     )
 
-    # Left column: Physical ESP32 Hardware (x=32..320)
-    s.rect(32, 110, 288, 376, fill="orange_bg", stroke="orange")
-    s.text(176, 138, "xiaozhi-esp32 硬件终端" if zh else "xiaozhi-esp32 Hardware", 14, "orange", "middle", bold=True)
-    s.text(176, 158, "乐鑫 ESP32-S3 / C3 / P4 原厂固件" if zh else "Stock ESP32-S3 / C3 / P4 Firmware", 12, "mute", "middle")
+    # Column 1: Physical ESP32 Firmware (x=32..324)
+    s.accent_card(32, 114, 292, 522, accent="orange")
+    s.text(48, 142, "xiaozhi-esp32 物理固件终端" if zh else "Stock xiaozhi-esp32 MCU", 14, "orange", bold=True)
+    s.text(48, 161, "ESP32-S3 / C3 / C6 / P4 (ESP-IDF 6.x)" if zh else "ESP32-S3 / C3 / C6 / P4 (ESP-IDF 6.x)", 11, "mute", mono=True)
 
-    hw_blocks = (
+    hw_cards = (
         [
-            ("声学前端与按键状态机", "PTT / Auto / Realtime + AFE"),
-            ("Opus 硬件实时编解码", "上行 16 kHz / 下行 24 kHz (60 ms)"),
-            ("浅解码队列（上限 1.2 s）", "仅 Speaking 准入，超速即丢包"),
-            ("端侧内嵌 MCP Server", "音量 · 屏幕 · 摄像头 · GPIO"),
+            ("FreeRTOS 状态机与声学前端", "Idle ↔ Listening (3 模式) ↔ Speaking"),
+            ("Opus 60 ms 硬件实时编解码", "上行 16 kHz (DTX) · 下行 24 kHz"),
+            ("20 包浅解码环形队列 (≤ 1.2 s)", "仅 Speaking 入队，超速下发即丢包"),
+            ("设备内嵌 JSON-RPC MCP Server", "音量 · 屏幕 · 摄像头 · GPIO 工具"),
         ]
         if zh
         else [
-            ("Acoustic Front-End & FSM", "PTT / Auto / Realtime + AFE"),
-            ("Opus Audio Codec", "16 kHz in / 24 kHz out (60 ms)"),
-            ("Shallow Queue (≤1.2 s)", "Drops frames if faster than 1x"),
-            ("On-Device MCP Server", "Volume · Screen · Camera · GPIO"),
+            ("FreeRTOS FSM & ESP-SR AFE", "Idle ↔ Listening (3 modes) ↔ Speaking"),
+            ("Opus 60 ms Hardware Codec", "16 kHz uplink (DTX on) · 24 kHz downlink"),
+            ("20-Packet Decode Ring (≤ 1.2 s)", "Speaking-gated; drops frames if >1x pace"),
+            ("On-Device JSON-RPC MCP Server", "Volume · Screen · Camera · GPIO"),
         ]
     )
-    for idx, (a, b) in enumerate(hw_blocks):
-        s.box_label(48, 178 + idx * 72, 256, 56, a, b, fill="bg", stroke="orange")
+    for idx, (h1, h2) in enumerate(hw_cards):
+        s.box_label(48, 178 + idx * 74, 260, 60, h1, h2, fill="inset", stroke="line_hi", bold_title=True)
 
-    # Wire arrows between Hardware and Bridge (x=320..448)
-    s.line(320, 214, 444, 214, "orange", arrow=True)
-    s.text(382, 196, "hello · listen" if zh else "hello · listen", 12, "fg", "middle")
-    s.text(382, 210, "裸 Opus 帧" if zh else "raw Opus", 12, "mute", "middle")
-
-    s.line(446, 294, 322, 294, "blue", arrow=True)
-    s.text(384, 276, "tts · stt · llm" if zh else "tts · stt · llm", 12, "blue", "middle")
-    s.text(384, 290, "60 ms 流控 Opus" if zh else "60 ms paced", 12, "mute", "middle")
-
-    s.line(322, 374, 444, 374, "green", arrow=True, arrow_start=True, dash=True)
-    s.text(383, 364, "JSON-RPC MCP", 12, "green", "middle")
-
-    # Center column: XiaozhiBridgeSession (x=448..808)
-    s.rect(448, 110, 360, 376, fill="blue_bg", stroke="blue")
-    s.text(628, 138, "XiaozhiBridgeSession 协议桥接层" if zh else "XiaozhiBridgeSession Gateway", 14, "blue", "middle", bold=True)
-    s.text(628, 158, "vak/bridge/xiaozhi.py（弥合协议能力差）" if zh else "vak/bridge/xiaozhi.py (protocol semantic translation)", 12, "mute", "middle")
-
-    bridge_blocks = (
+    # Firmware Native Wire Gaps Callout inside Col 1 (y=480..620)
+    s.rect(48, 482, 260, 138, fill="orange_bg", stroke="orange_line", rx=6)
+    s.text(62, 505, "原厂线上协议的三项结构缺口" if zh else "Three Stock Firmware Wire Gaps", 12, "orange", bold=True)
+    gaps = (
         [
-            ("1. 合成回合标识（turn_id 补齐）", "将无回合 ID 的 listen 映射为显式回合"),
-            ("2. 1× 实时节拍流控（60 ms Pacer）", "平滑发送 Opus 包，防止 1.2 s 队列溢出"),
-            ("3. 打断代际围栏与播放时长估算", "收到 abort 递增代际并估算播放截断点"),
-            ("4. 端侧 MCP 工具自动发现与代理", "拉取 tools/list 动态注入工具注册表"),
+            "• 仅有 session_id，无回合级 turn_id",
+            "• 无终端 DAC 实际播放进度回执",
+            "• 无下行反压信令，超速发包直接截断丢字",
+            "→ 均由右侧 XiaozhiBridgeSession 补齐",
         ]
         if zh
         else [
-            ("1. Synthetic Turn IDs (turn_id)", "Maps stateless listen to explicit turns"),
-            ("2. 1x Real-Time Pacer (60 ms)", "Prevents MCU 1.2 s buffer overflow"),
-            ("3. Abort Fence & Time Estimate", "Fences late frames; estimates played_ms"),
-            ("4. Device MCP Tool Proxy", "Queries tools/list into vak registry"),
+            "• Connection session_id only; no turn_id",
+            "• No client DAC playback progress receipt",
+            "• No downlink backpressure; bursts drop",
+            "→ Resolved in XiaozhiBridgeSession",
         ]
     )
-    for idx, (a, b) in enumerate(bridge_blocks):
-        s.box_label(464, 178 + idx * 72, 328, 56, a, b, fill="bg", stroke="blue", bold_title=True)
+    for idx, gline in enumerate(gaps):
+        s.text(62, 528 + idx * 22, gline, 11, "fg" if idx == 3 else "sub", bold=(idx == 3))
 
-    # Arrows between Bridge and vak Runtime (x=808..888)
-    s.line(808, 254, 884, 254, "blue", arrow=True)
-    s.line(886, 314, 810, 314, "green", arrow=True)
-    s.text(847, 242, "va/1", 12, "blue", "middle", bold=True)
-    s.text(847, 334, "PCM/Opus", 12, "mute", "middle")
+    # Wire Protocol Bus (x=324..496) — 4 explicit bidirectional buses
+    buses = [
+        (206, True, "orange", "JSON: hello · listen", "start / stop / detect / abort"),
+        (296, True, "blue", "Binary Opus (v1/v2/v3)", "16 kHz · 60 ms 裸帧/带头帧" if zh else "16 kHz · 60 ms Opus frames"),
+        (392, False, "green", "1× Paced Opus (60 ms)", "tts {start/sentence/stop}" if zh else "tts {start/sentence/stop}"),
+        (488, None, "purple", "JSON-RPC 2.0 over mcp", "tools/list ⇄ tools/call"),
+    ]
+    s.pill(344, 132, 132, 22, "/xiaozhi/v1/ WS", accent="blue", size=11, mono=True)
+    for by, to_right, bcol, bl1, bl2 in buses:
+        if to_right is True:
+            s.line(324, by, 494, by, bcol, arrow=True, width=1.7)
+        elif to_right is False:
+            s.line(496, by, 326, by, bcol, arrow=True, width=1.7)
+        else:
+            s.line(326, by, 494, by, bcol, arrow=True, arrow_start=True, dash=True, width=1.7)
+        s.text(410, by - 19, bl1, 11, bcol, "middle", bold=True, mono=True)
+        s.text(410, by - 5, bl2, 11, "mute", "middle")
 
-    # Right column: vak Core & 4 Pipelines (x=888..1168)
-    s.rect(888, 110, 280, 376, fill="green_bg", stroke="green")
-    s.text(1028, 138, "vak 核心与四链路切换" if zh else "vak Runtime & 4 Pipelines", 14, "green", "middle", bold=True)
-    s.text(1028, 158, "仅改一行 pipeline 配置即可切换" if zh else "Switch topologies via agent.yaml", 12, "mute", "middle")
+    s.rect(340, 548, 140, 68, fill="card", stroke="line", rx=6)
+    s.text(410, 571, "配套 OTA 发现端点" if zh else "OTA Discovery HTTP", 11, "fg", "middle", bold=True)
+    s.text(410, 589, "/xiaozhi/ota/", 11, "blue", "middle", mono=True)
+    s.text(410, 606, "自动下发桥接 WS 地址" if zh else "Returns bridge WS URL", 10 + 2, "mute", "middle")
 
-    vak_blocks = (
+    # Column 2: XiaozhiBridgeSession Kernel (x=496..924)
+    s.accent_card(496, 114, 428, 522, accent="blue")
+    s.text(514, 142, "XiaozhiBridgeSession 协议语义弥合层" if zh else "XiaozhiBridgeSession Translation Kernel", 14, "blue", bold=True)
+    s.pill(754, 126, 154, 20, "vak/bridge/xiaozhi.py", accent="blue", size=11, mono=True)
+    s.text(514, 161, "将无状态硬件流精准映射为受规范 01–06 约束的内部会话" if zh else "Maps stateless MCU wire events onto spec 01–06 invariants", 11, "mute")
+
+    mechs = (
         [
-            ("级联链路 (cascade)", "豆包 / 百炼 / Deepgram / FunASR"),
-            ("半级联链路 (half_cascade)", "音频理解模型 + 自有流式 TTS"),
-            ("端到端语音 (s2s)", "OpenAI / Qwen-Omni Realtime"),
-            ("六终态工具收口 & Trace", "幂等保护 + JSONL 分段延迟统计"),
+            (
+                "01",
+                "blue",
+                "合成显式回合与 60 ms → 20 ms 帧切分",
+                "收到 listen(start|detect) 分配单调 turn_id (c1, c2…) 并发出 turn.start；",
+                "将上行 60 ms Opus 解码切分为 3 × 20 ms PCM16 标准帧送入运行时。",
+            ),
+            (
+                "02",
+                "green",
+                "1× 实时节拍下行流控器 (Downlink Pacer)",
+                "通过 LoopbackTransport 按 lead_ms 限速接收 20 ms 帧，攒满 60 ms",
+                "（句尾不足补零）编码为 Opus 匀速下发，严防撑爆端侧 1.2 s 缓冲区。",
+            ),
+            (
+                "03",
+                "orange",
+                "打断代际围栏与实听位置估算截断",
+                "收到 abort 立即递增代际拦截旧包并下发 tts(stop)；按已发帧累计时长",
+                "与单句起始墙钟的较小值估算 played_ms，驱动 ContextStore 截断历史。",
+            ),
+            (
+                "04",
+                "purple",
+                "板载 MCP 工具自动枚举与六终态收口代理",
+                "WebSocket 握手完成后自动请求设备 tools/list，将板载硬件控制工具",
+                "动态包装为标准 vak 异步 @tool，纳入幂等与打断收口保护。",
+            ),
         ]
         if zh
         else [
-            ("Cascade Pipeline", "Volcengine / Aliyun / Deepgram"),
-            ("Half-Cascade Pipeline", "Audio LLM + streaming TTS"),
-            ("End-to-End S2S Pipeline", "OpenAI / Qwen-Omni Realtime"),
-            ("Tool Closure & JSONL Trace", "6-state closure & stage timings"),
+            (
+                "01",
+                "blue",
+                "Turn ID Synthesis & 60 ms → 3×20 ms Slicing",
+                "Maps stateless listen(start|detect) to monotonic turn_id (c1, c2…);",
+                "decodes 60 ms Opus packets into three 20 ms PCM16 va/1 frames.",
+            ),
+            (
+                "02",
+                "green",
+                "1× Real-Time Downlink Pacer (60 ms Aggregator)",
+                "Buffers three 20 ms PCM16 frames (zero-padding tail) into 60 ms Opus,",
+                "pacing transmission via lead_ms so the MCU 1.2 s ring never overflows.",
+            ),
+            (
+                "03",
+                "orange",
+                "Abort Generation Fence & Playout Estimator",
+                "Increments generation fence on abort; estimates played_ms as",
+                "min(sent_audio_ms, sentence_wall_ms) to truncate ContextStore.",
+            ),
+            (
+                "04",
+                "purple",
+                "On-Device MCP Discovery & 6-State Tool Proxy",
+                "Queries tools/list post-hello and registers dynamic @tool proxies",
+                "governed by vak's gate chain, idempotency keys, and 6-state closure.",
+            ),
         ]
     )
-    for idx, (a, b) in enumerate(vak_blocks):
-        s.box_label(904, 178 + idx * 72, 248, 56, a, b, fill="bg", stroke="green", bold_title=(idx == 3))
+    for idx, (midx, macc, mt, ml1, ml2) in enumerate(mechs):
+        my = 178 + idx * 112
+        s.rect(514, my, 392, 98, fill="inset", stroke=f"{macc}_line", rx=6)
+        s.pill(526, my + 12, 34, 20, midx, accent=macc, size=11, mono=True)
+        s.text(568, my + 27, mt, 13, "fg", bold=True)
+        s.text(526, my + 54, ml1, 12, "sub")
+        s.text(526, my + 76, ml2, 12, "mute")
+
+    # Internal va/1 Loopback Connector (x=924..986)
+    s.line(924, 320, 984, 320, "blue", arrow=True, width=1.8)
+    s.line(986, 384, 926, 384, "green", arrow=True, width=1.8)
+    s.text(955, 306, "va/1", 12, "blue", "middle", bold=True, mono=True)
+    s.text(955, 404, "20ms", 11, "green", "middle", mono=True)
+
+    # Column 3: vak Core & 4 Pipelines (x=986..1248)
+    s.accent_card(986, 114, 262, 522, accent="green")
+    s.text(1004, 142, "vak 运行时与四链路切换" if zh else "vak Core & 4 Pipelines", 14, "green", bold=True)
+    s.text(1004, 161, "仅改一行 agent.yaml 即可切换" if zh else "Switch via 1 line in agent.yaml", 11, "mute")
+
+    vak_cards = (
+        [
+            ("Cascade 级联链路", "豆包 · 百炼 · Deepgram · FunASR", "blue"),
+            ("Half-Cascade 半级联", "音频理解 LLM + 自有流式 TTS", "indigo"),
+            ("Native S2S 端到端", "OpenAI / Qwen-Omni Realtime", "purple"),
+            ("Full-Duplex 全双工", "Moshi 80 ms 原生全双工", "green"),
+            ("核心状态机与仲裁保护", "三级代际围栏 · 六终态工具收口", "orange"),
+            ("分段延迟 JSONL Trace", "vak trace summarize 量化首音", "blue"),
+        ]
+        if zh
+        else [
+            ("Cascade Pipeline", "Volcengine · Aliyun · Deepgram", "blue"),
+            ("Half-Cascade Pipeline", "Audio LLM + streaming TTS", "indigo"),
+            ("Native S2S Pipeline", "OpenAI / Qwen-Omni Realtime", "purple"),
+            ("Full-Duplex Pipeline", "Moshi 80 ms native duplex", "green"),
+            ("Arbiter & Tool Closure", "3-stage fence · 6 terminal states", "orange"),
+            ("Per-Stage JSONL Trace", "vak trace summarize & bench", "blue"),
+        ]
+    )
+    for idx, (v1, v2, vacc) in enumerate(vak_cards):
+        s.box_label(1002, 178 + idx * 74, 230, 60, v1, v2, fill="inset", stroke=f"{vacc}_line", bold_title=True)
 
     return s.render()
 
@@ -586,12 +920,10 @@ def main() -> None:
     count = 0
     for name, fn in DIAGRAMS.items():
         for theme in ("light", "dark"):
-            # English canonical files (used by README.en.md)
             (OUT / f"{name}-{theme}.svg").write_text(fn(PAL[theme], "en"), encoding="utf-8")
-            # Chinese localized files (used by README.md & Chinese docs)
             (OUT / f"{name}-zh-{theme}.svg").write_text(fn(PAL[theme], "zh"), encoding="utf-8")
             count += 2
-    print(f"Generated {count} SVG files in {OUT}")
+    print(f"Generated {count} vector SVG files in {OUT}")
 
 
 if __name__ == "__main__":

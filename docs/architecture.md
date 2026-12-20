@@ -7,6 +7,11 @@
 
 脚手架是一个实现了规范 01–06 的**网关运行时**（Python 包 `vak`），四种链路形态（级联、半级联、端到端 S2S、全双工）只是其中"上游适配层"的四种插件。开发者基于它做一个 voice agent 时只写三样东西：agent 配置（人设、链路、profile）、工具函数、业务后端对接；回合状态机、设备协议、输出仲裁、工具收口、上下文与会话重建、trace 与评测全部由脚手架提供，不再重写。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-zh-dark.svg">
+  <img alt="vak 运行时分层架构" src="assets/architecture-zh-light.svg" width="100%">
+</picture>
+
 ## 1. 边界：开发者写什么，脚手架给什么
 
 | 开发者写 | 脚手架给 |

@@ -1,91 +1,114 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 656" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
-<defs><marker id="a-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3fb950"/></marker></defs>
-<rect x="0" y="0" width="1200" height="656" fill="#0d1117"/>
-<text x="32.0" y="52.0" font-size="20" fill="#e6edf3" text-anchor="start" font-weight="600">vak 运行时分层架构</text>
-<text x="32.0" y="78.0" font-size="14" fill="#8b949e" text-anchor="start">业务层仅声明四份配置与工具函数；回合协议、打断仲裁、工具收口与四类链路适配由中间运行时统一提供</text>
-<rect x="32.0" y="112.0" width="204.0" height="388.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="134.0" y="140.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">终端与设备接入</text>
-<rect x="48.0" y="158.0" width="172.0" height="50.0" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
-<text x="134.0" y="180.0" font-size="14" fill="#e6edf3" text-anchor="middle">浏览器 / 原生客户端</text>
-<text x="134.0" y="198.0" font-size="12" fill="#8b949e" text-anchor="middle">原生 va/1 协议</text>
-<rect x="48.0" y="220.0" width="172.0" height="50.0" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
-<text x="134.0" y="242.0" font-size="14" fill="#e6edf3" text-anchor="middle">xiaozhi-esp32 固件</text>
-<text x="134.0" y="260.0" font-size="12" fill="#8b949e" text-anchor="middle">协议桥接网关接入</text>
-<line x1="48.0" y1="294.0" x2="220.0" y2="294.0" stroke="#30363d" stroke-width="1.5"/>
-<text x="134.0" y="318.0" font-size="14" fill="#58a6ff" text-anchor="middle" font-weight="600">通信协议 va/1</text>
-<text x="134.0" y="342.0" font-size="12" fill="#8b949e" text-anchor="middle">WebSocket JSON 控制帧</text>
-<text x="134.0" y="362.0" font-size="12" fill="#8b949e" text-anchor="middle">16 字节头二进制音频帧</text>
-<text x="134.0" y="382.0" font-size="12" fill="#8b949e" text-anchor="middle">帧级 turn_id + 序号续传</text>
-<text x="134.0" y="402.0" font-size="12" fill="#8b949e" text-anchor="middle">客户端播放进度回执</text>
-<line x1="236.0" y1="205.0" x2="286.0" y2="205.0" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<line x1="288.0" y1="235.0" x2="238.0" y2="235.0" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="288.0" y="112.0" width="640.0" height="388.0" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-width="1.5"/>
-<text x="306.0" y="140.0" font-size="14" fill="#58a6ff" text-anchor="start" font-weight="600">vak 核心运行时（无厂商硬编码分支）</text>
-<rect x="306.0" y="156.0" width="604.0" height="52.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="322.0" y="177.0" font-size="14" fill="#e6edf3" text-anchor="start" font-weight="600">传输与会话网关 (transport &amp; bridge)</text>
-<text x="322.0" y="196.0" font-size="12" fill="#8b949e" text-anchor="start">协议编解码 · 下行实时节拍流控 (pacing) · 断线 30 s 序号续传 · xiaozhi-esp32 桥接</text>
-<text x="306.0" y="234.0" font-size="12" fill="#8b949e" text-anchor="start">核心状态机与仲裁层（对应 docs/specs/ 01–06 规范）</text>
-<rect x="306.0" y="246.0" width="111.2" height="58.0" rx="6" fill="#122d4d" stroke="#58a6ff" stroke-width="1.5"/>
-<text x="361.6" y="272.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">回合状态机</text>
-<text x="361.6" y="290.0" font-size="12" fill="#8b949e" text-anchor="middle">PTT 与开放麦统一</text>
-<rect x="429.2" y="246.0" width="111.2" height="58.0" rx="6" fill="#122d4d" stroke="#58a6ff" stroke-width="1.5"/>
-<text x="484.8" y="272.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">输出仲裁器</text>
-<text x="484.8" y="290.0" font-size="12" fill="#8b949e" text-anchor="middle">三级代际围栏</text>
-<rect x="552.4" y="246.0" width="111.2" height="58.0" rx="6" fill="#122d4d" stroke="#58a6ff" stroke-width="1.5"/>
-<text x="608.0" y="272.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">工具收口层</text>
-<text x="608.0" y="290.0" font-size="12" fill="#8b949e" text-anchor="middle">A0–A3 与六终态</text>
-<rect x="675.6" y="246.0" width="111.2" height="58.0" rx="6" fill="#122d4d" stroke="#58a6ff" stroke-width="1.5"/>
-<text x="731.2" y="272.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">上下文记录</text>
-<text x="731.2" y="290.0" font-size="12" fill="#8b949e" text-anchor="middle">本地权威状态源</text>
-<rect x="798.8" y="246.0" width="111.2" height="58.0" rx="6" fill="#122d4d" stroke="#58a6ff" stroke-width="1.5"/>
-<text x="854.4" y="272.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">Trace 评测</text>
-<text x="854.4" y="290.0" font-size="12" fill="#8b949e" text-anchor="middle">分段首音与回归</text>
-<line x1="556.0" y1="310.0" x2="556.0" y2="346.0" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<line x1="660.0" y1="346.0" x2="660.0" y2="310.0" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<text x="546.0" y="333.0" font-size="12" fill="#8b949e" text-anchor="end">9 个统一操作原语</text>
-<text x="670.0" y="333.0" font-size="12" fill="#8b949e" text-anchor="start">标准化上游事件流</text>
-<text x="306.0" y="372.0" font-size="12" fill="#8b949e" text-anchor="start">上游链路适配层（按能力声明文件优雅降级，支持 vak probe 实测回写）</text>
-<rect x="306.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="377.0" y="410.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">cascade</text>
-<text x="377.0" y="428.0" font-size="12" fill="#8b949e" text-anchor="middle">STT → LLM → TTS</text>
-<rect x="460.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="531.0" y="410.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">half_cascade</text>
-<text x="531.0" y="428.0" font-size="12" fill="#8b949e" text-anchor="middle">音频 LLM → TTS</text>
-<rect x="614.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="685.0" y="410.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">s2s</text>
-<text x="685.0" y="428.0" font-size="12" fill="#8b949e" text-anchor="middle">端到端实时模型</text>
-<rect x="768.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="839.0" y="410.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">full_duplex</text>
-<text x="839.0" y="428.0" font-size="12" fill="#8b949e" text-anchor="middle">原生全双工模型</text>
-<text x="306.0" y="476.0" font-size="12" fill="#8b949e" text-anchor="start">配套 CLI 工具链：vak new · vak run · vak bridge xiaozhi · vak probe · vak trace · vak eval · vak bench</text>
-<rect x="968.0" y="112.0" width="200.0" height="388.0" rx="6" fill="#12361f" stroke="#3fb950" stroke-width="1.5"/>
-<text x="1068.0" y="140.0" font-size="14" fill="#3fb950" text-anchor="middle" font-weight="600">业务层编写（4 份文件）</text>
-<rect x="982.0" y="162.0" width="172.0" height="60.0" rx="6" fill="#0d1117" stroke="#3fb950" stroke-width="1.5"/>
-<text x="1068.0" y="189.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">agent.yaml</text>
-<text x="1068.0" y="207.0" font-size="12" fill="#8b949e" text-anchor="middle">链路拓扑与厂商配置</text>
-<rect x="982.0" y="240.0" width="172.0" height="60.0" rx="6" fill="#0d1117" stroke="#3fb950" stroke-width="1.5"/>
-<text x="1068.0" y="267.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">persona.yaml</text>
-<text x="1068.0" y="285.0" font-size="12" fill="#8b949e" text-anchor="middle">角色提示词与音色</text>
-<rect x="982.0" y="318.0" width="172.0" height="60.0" rx="6" fill="#0d1117" stroke="#3fb950" stroke-width="1.5"/>
-<text x="1068.0" y="345.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">tools.py</text>
-<text x="1068.0" y="363.0" font-size="12" fill="#8b949e" text-anchor="middle">@tool 异步工具与校验</text>
-<rect x="982.0" y="396.0" width="172.0" height="60.0" rx="6" fill="#0d1117" stroke="#3fb950" stroke-width="1.5"/>
-<text x="1068.0" y="423.0" font-size="14" fill="#e6edf3" text-anchor="middle" font-weight="600">state_schema.yaml</text>
-<text x="1068.0" y="441.0" font-size="12" fill="#8b949e" text-anchor="middle">结构化会话状态定义</text>
-<line x1="968.0" y1="306.0" x2="930.0" y2="306.0" stroke="#3fb950" stroke-width="1.5" marker-end="url(#a-green)"/>
-<line x1="608.0" y1="500.0" x2="608.0" y2="530.0" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="32.0" y="532.0" width="1136.0" height="96.0" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-<text x="48.0" y="558.0" font-size="14" fill="#e6edf3" text-anchor="start" font-weight="600">已内置适配器</text>
-<text x="158.0" y="558.0" font-size="12" fill="#58a6ff" text-anchor="start" font-weight="600">STT</text>
-<text x="198.0" y="558.0" font-size="12" fill="#8b949e" text-anchor="start">火山引擎双向流式 · 阿里云 Paraformer · Deepgram · AssemblyAI · OpenAI · 本地 FunASR</text>
-<text x="158.0" y="581.0" font-size="12" fill="#58a6ff" text-anchor="start" font-weight="600">LLM</text>
-<text x="198.0" y="581.0" font-size="12" fill="#8b949e" text-anchor="start">任意 OpenAI 兼容接口 · 火山方舟（默认关闭 thinking）· 阿里云百炼（默认关闭 thinking）</text>
-<text x="158.0" y="604.0" font-size="12" fill="#58a6ff" text-anchor="start" font-weight="600">TTS</text>
-<text x="198.0" y="604.0" font-size="12" fill="#8b949e" text-anchor="start">火山引擎 v3（token 级双向流）· 阿里云 CosyVoice · OpenAI · 自托管 CosyVoice</text>
-<text x="806.0" y="558.0" font-size="12" fill="#58a6ff" text-anchor="start" font-weight="600">S2S</text>
-<text x="856.0" y="558.0" font-size="12" fill="#8b949e" text-anchor="start">OpenAI Realtime · Qwen-Omni Realtime</text>
-<text x="806.0" y="581.0" font-size="12" fill="#58a6ff" text-anchor="start" font-weight="600">Duplex</text>
-<text x="856.0" y="581.0" font-size="12" fill="#8b949e" text-anchor="start">Moshi 原生全双工</text>
-<text x="806.0" y="604.0" font-size="12" fill="#58a6ff" text-anchor="start" font-weight="600">Mock</text>
-<text x="856.0" y="604.0" font-size="12" fill="#8b949e" text-anchor="start">零密钥本地离线仿真组件</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 676" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
+<rect x="0" y="0" width="1280" height="676" rx="10" fill="#060913"/>
+<rect x="1" y="1" width="1278" height="674" rx="10" fill="none" stroke="#1e293b" stroke-width="1.2"/>
+<rect x="32.0" y="22.0" width="246.2" height="22.0" rx="11" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="155.1" y="37.0" font-size="11" fill="#38bdf8" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">VAK RUNTIME LAYERED ARCHITECTURE</text>
+<text x="32.0" y="70.0" font-size="21" fill="#f1f5f9" text-anchor="start" font-weight="600">voice-agent-kit (vak) 分层运行时架构</text>
+<text x="32.0" y="94.0" font-size="13" fill="#7c8ba1" text-anchor="start">业务层仅编写四份声明与工具文件；回合协议、三级代际仲裁、六终态收口与四链路能力降级由内核统一提供</text>
+<rect x="32.0" y="114.0" width="224.0" height="410.0" rx="8" fill="#0b1120" stroke="#1e293b" stroke-width="1.2"/>
+<rect x="33.0" y="115.0" width="222.0" height="3.2" rx="2" fill="#6366f1"/>
+<text x="144.0" y="142.0" font-size="14" fill="#f1f5f9" text-anchor="middle" font-weight="600">终端与固件接入</text>
+<rect x="48.0" y="160.0" width="192.0" height="54.0" rx="6" fill="#070b16" stroke="#6366f1" stroke-width="1.2"/>
+<text x="144.0" y="184.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">浏览器 / 原生客户端</text>
+<text x="144.0" y="200.5" font-size="11" fill="#7c8ba1" text-anchor="middle">clients/web 参考实现</text>
+<rect x="48.0" y="224.0" width="192.0" height="54.0" rx="6" fill="#291d09" stroke="#d97706" stroke-width="1.2"/>
+<text x="144.0" y="248.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">xiaozhi-esp32 硬件固件</text>
+<text x="144.0" y="264.5" font-size="11" fill="#7c8ba1" text-anchor="middle">经 vak bridge xiaozhi 接入</text>
+<line x1="48.0" y1="294.0" x2="240.0" y2="294.0" stroke="#1e293b" stroke-width="1.5"/>
+<rect x="72.0" y="308.0" width="144.0" height="22.0" rx="11" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="144.0" y="323.0" font-size="11" fill="#38bdf8" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">Wire Protocol va/1</text>
+<text x="144.0" y="352.0" font-size="12" fill="#cbd5e1" text-anchor="middle">WebSocket JSON 控制信令</text>
+<text x="144.0" y="376.0" font-size="12" fill="#7c8ba1" text-anchor="middle">16 字节头二进制音频帧</text>
+<text x="144.0" y="400.0" font-size="12" fill="#cbd5e1" text-anchor="middle">帧级 turn_id + u32 序号</text>
+<text x="144.0" y="424.0" font-size="12" fill="#7c8ba1" text-anchor="middle">断线 30 s 窗口序号续传</text>
+<text x="144.0" y="448.0" font-size="12" fill="#cbd5e1" text-anchor="middle">DAC 实际播放样本回执</text>
+<text x="144.0" y="472.0" font-size="12" fill="#7c8ba1" text-anchor="middle">ping / pong 时钟偏移锚点</text>
+<line x1="256.0" y1="206.0" x2="301.0" y2="206.0" stroke="#38bdf8" stroke-width="1.5"/>
+<polygon points="306.0,206.0 299.2,209.3 299.2,202.7" fill="#38bdf8"/>
+<line x1="308.0" y1="240.0" x2="263.0" y2="240.0" stroke="#818cf8" stroke-width="1.5"/>
+<polygon points="258.0,240.0 264.8,236.7 264.8,243.3" fill="#818cf8"/>
+<rect x="308.0" y="114.0" width="684.0" height="410.0" rx="8" fill="#0b1120" stroke="#1e293b" stroke-width="1.2"/>
+<rect x="309.0" y="115.0" width="682.0" height="3.2" rx="2" fill="#0284c7"/>
+<text x="328.0" y="142.0" font-size="14" fill="#38bdf8" text-anchor="start" font-weight="600">vak 核心运行时（零厂商名硬编码分支）</text>
+<rect x="838.0" y="126.0" width="136.0" height="20.0" rx="10" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="906.0" y="140.0" font-size="11" fill="#38bdf8" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">docs/specs/ 01–06</text>
+<rect x="328.0" y="158.0" width="644.0" height="54.0" rx="6" fill="#070b16" stroke="#334155" stroke-width="1.2"/>
+<text x="344.0" y="179.0" font-size="13" fill="#f1f5f9" text-anchor="start" font-weight="600">传输与协议网关层 (vak.transport &amp; vak.bridge)</text>
+<text x="344.0" y="198.0" font-size="11" fill="#7c8ba1" text-anchor="start">va/1 帧编解码 · lead_ms 下行节拍流控 · 断线缓存补发 · xiaozhi-esp32 会话桥接与端侧 MCP 代理</text>
+<text x="328.0" y="234.0" font-size="12" fill="#7c8ba1" text-anchor="start" font-weight="600">链路无关状态机与策略内核 (vak.core)</text>
+<rect x="328.0" y="246.0" width="119.2" height="60.0" rx="6" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="387.6" y="273.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">回合状态机</text>
+<text x="387.6" y="289.5" font-size="11" fill="#7c8ba1" text-anchor="middle">PTT / 开放麦统一</text>
+<rect x="459.2" y="246.0" width="119.2" height="60.0" rx="6" fill="#151b3d" stroke="#6366f1" stroke-width="1.2"/>
+<text x="518.8" y="273.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">输出仲裁器</text>
+<text x="518.8" y="289.5" font-size="11" fill="#7c8ba1" text-anchor="middle">三级代际围栏</text>
+<rect x="590.4" y="246.0" width="119.2" height="60.0" rx="6" fill="#22143a" stroke="#9333ea" stroke-width="1.2"/>
+<text x="650.0" y="273.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">工具收口层</text>
+<text x="650.0" y="289.5" font-size="11" fill="#7c8ba1" text-anchor="middle">A0–A3 · 六终态</text>
+<rect x="721.6" y="246.0" width="119.2" height="60.0" rx="6" fill="#092620" stroke="#059669" stroke-width="1.2"/>
+<text x="781.2" y="273.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">权威上下文</text>
+<text x="781.2" y="289.5" font-size="11" fill="#7c8ba1" text-anchor="middle">按实听回执截断</text>
+<rect x="852.8" y="246.0" width="119.2" height="60.0" rx="6" fill="#291d09" stroke="#d97706" stroke-width="1.2"/>
+<text x="912.4" y="273.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">Trace 评测</text>
+<text x="912.4" y="289.5" font-size="11" fill="#7c8ba1" text-anchor="middle">分段首音 · L0/L1</text>
+<line x1="604.0" y1="312.0" x2="604.0" y2="345.0" stroke="#38bdf8" stroke-width="1.5"/>
+<polygon points="604.0,350.0 600.7,343.2 607.3,343.2" fill="#38bdf8"/>
+<line x1="696.0" y1="350.0" x2="696.0" y2="317.0" stroke="#34d399" stroke-width="1.5"/>
+<polygon points="696.0,312.0 699.3,318.8 692.7,318.8" fill="#34d399"/>
+<text x="592.0" y="335.0" font-size="12" fill="#38bdf8" text-anchor="end" font-weight="600">9 个统一操作原语</text>
+<text x="708.0" y="335.0" font-size="12" fill="#34d399" text-anchor="start" font-weight="600">标准化事件流</text>
+<text x="328.0" y="374.0" font-size="12" fill="#7c8ba1" text-anchor="start" font-weight="600">上游链路适配层（按 YAML 能力声明优雅降级，支持 vak probe 实测写回）</text>
+<rect x="328.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#070b16" stroke="#0284c7" stroke-width="1.2"/>
+<text x="404.0" y="413.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">cascade</text>
+<text x="404.0" y="429.5" font-size="11" fill="#7c8ba1" text-anchor="middle">STT → LLM → TTS</text>
+<rect x="492.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#070b16" stroke="#6366f1" stroke-width="1.2"/>
+<text x="568.0" y="413.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">half_cascade</text>
+<text x="568.0" y="429.5" font-size="11" fill="#7c8ba1" text-anchor="middle">音频 LLM → TTS</text>
+<rect x="656.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#070b16" stroke="#9333ea" stroke-width="1.2"/>
+<text x="732.0" y="413.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">s2s</text>
+<text x="732.0" y="429.5" font-size="11" fill="#7c8ba1" text-anchor="middle">端到端实时模型</text>
+<rect x="820.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#070b16" stroke="#059669" stroke-width="1.2"/>
+<text x="896.0" y="413.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">full_duplex</text>
+<text x="896.0" y="429.5" font-size="11" fill="#7c8ba1" text-anchor="middle">原生全双工模型</text>
+<rect x="328.0" y="462.0" width="644.0" height="44.0" rx="6" fill="#111a2e" stroke="#1e293b" stroke-width="1.2"/>
+<text x="650.0" y="489.0" font-size="12" fill="#cbd5e1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">CLI:  vak new  ·  vak run  ·  vak bridge xiaozhi  ·  vak probe  ·  vak trace  ·  vak eval  ·  vak bench</text>
+<rect x="1036.0" y="114.0" width="212.0" height="410.0" rx="8" fill="#0b1120" stroke="#1e293b" stroke-width="1.2"/>
+<rect x="1037.0" y="115.0" width="210.0" height="3.2" rx="2" fill="#059669"/>
+<text x="1142.0" y="142.0" font-size="14" fill="#34d399" text-anchor="middle" font-weight="600">业务层编写 (4 份文件)</text>
+<rect x="1052.0" y="166.0" width="180.0" height="64.0" rx="6" fill="#070b16" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="195.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">agent.yaml</text>
+<text x="1142.0" y="211.5" font-size="11" fill="#7c8ba1" text-anchor="middle">选链路与厂商配置</text>
+<rect x="1052.0" y="250.0" width="180.0" height="64.0" rx="6" fill="#070b16" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="279.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">persona.yaml</text>
+<text x="1142.0" y="295.5" font-size="11" fill="#7c8ba1" text-anchor="middle">分节人设与音色</text>
+<rect x="1052.0" y="334.0" width="180.0" height="64.0" rx="6" fill="#070b16" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="363.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">tools.py</text>
+<text x="1142.0" y="379.5" font-size="11" fill="#7c8ba1" text-anchor="middle">@tool 门控与幂等键</text>
+<rect x="1052.0" y="418.0" width="180.0" height="64.0" rx="6" fill="#070b16" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="447.0" font-size="13" fill="#f1f5f9" text-anchor="middle" font-weight="600">state_schema.yaml</text>
+<text x="1142.0" y="463.5" font-size="11" fill="#7c8ba1" text-anchor="middle">状态块与生效策略</text>
+<line x1="1036.0" y1="318.0" x2="999.0" y2="318.0" stroke="#34d399" stroke-width="1.5"/>
+<polygon points="994.0,318.0 1000.8,314.7 1000.8,321.3" fill="#34d399"/>
+<line x1="650.0" y1="524.0" x2="650.0" y2="545.0" stroke="#7c8ba1" stroke-width="1.5"/>
+<polygon points="650.0,550.0 646.7,543.2 653.3,543.2" fill="#7c8ba1"/>
+<rect x="32.0" y="552.0" width="1216.0" height="100.0" rx="8" fill="#0b1120" stroke="#334155" stroke-width="1.2"/>
+<text x="50.0" y="580.0" font-size="14" fill="#f1f5f9" text-anchor="start" font-weight="600">已内置厂商适配</text>
+<rect x="174.0" y="566.0" width="48.0" height="20.0" rx="10" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="198.0" y="580.0" font-size="11" fill="#38bdf8" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">STT</text>
+<text x="232.0" y="580.0" font-size="12" fill="#cbd5e1" text-anchor="start">火山引擎双向流式 (bigmodel_async) · 阿里云 Paraformer · Deepgram · AssemblyAI · OpenAI · 本地 FunASR</text>
+<rect x="174.0" y="592.0" width="48.0" height="20.0" rx="10" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="198.0" y="606.0" font-size="11" fill="#38bdf8" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">LLM</text>
+<text x="232.0" y="606.0" font-size="12" fill="#cbd5e1" text-anchor="start">任意 OpenAI 兼容接口 · 火山方舟（默认关闭 thinking + fast 层）· 阿里云百炼（默认关闭 thinking）</text>
+<rect x="174.0" y="618.0" width="48.0" height="20.0" rx="10" fill="#0b2239" stroke="#0284c7" stroke-width="1.2"/>
+<text x="198.0" y="632.0" font-size="11" fill="#38bdf8" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">TTS</text>
+<text x="232.0" y="632.0" font-size="12" fill="#cbd5e1" text-anchor="start">火山引擎 v3（token 级双向流复用会话）· 阿里云 CosyVoice · OpenAI · 自托管 CosyVoice</text>
+<rect x="872.0" y="566.0" width="62.0" height="20.0" rx="10" fill="#22143a" stroke="#9333ea" stroke-width="1.2"/>
+<text x="903.0" y="580.0" font-size="11" fill="#c084fc" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">S2S</text>
+<text x="944.0" y="580.0" font-size="12" fill="#cbd5e1" text-anchor="start">OpenAI Realtime GA · Qwen-Omni Realtime</text>
+<rect x="872.0" y="592.0" width="62.0" height="20.0" rx="10" fill="#092620" stroke="#059669" stroke-width="1.2"/>
+<text x="903.0" y="606.0" font-size="11" fill="#34d399" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">Duplex</text>
+<text x="944.0" y="606.0" font-size="12" fill="#cbd5e1" text-anchor="start">Moshi 原生全双工</text>
+<rect x="872.0" y="618.0" width="62.0" height="20.0" rx="10" fill="#291d09" stroke="#d97706" stroke-width="1.2"/>
+<text x="903.0" y="632.0" font-size="11" fill="#fbbf24" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">Mock</text>
+<text x="944.0" y="632.0" font-size="12" fill="#cbd5e1" text-anchor="start">离线零密钥确定性仿真组件</text>
 </svg>

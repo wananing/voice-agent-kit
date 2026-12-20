@@ -1,91 +1,114 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 656" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
-<defs><marker id="a-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#656d76"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
-<rect x="0" y="0" width="1200" height="656" fill="#ffffff"/>
-<text x="32.0" y="52.0" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">Layered Architecture of voice-agent-kit (vak)</text>
-<text x="32.0" y="78.0" font-size="14" fill="#656d76" text-anchor="start">Application code supplies four declarative files; turn protocol, arbitration, closure, and pipeline adaptation live in the runtime</text>
-<rect x="32.0" y="112.0" width="204.0" height="388.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="134.0" y="140.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Clients &amp; Firmware</text>
-<rect x="48.0" y="158.0" width="172.0" height="50.0" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="134.0" y="180.0" font-size="14" fill="#1f2328" text-anchor="middle">Browser / Native</text>
-<text x="134.0" y="198.0" font-size="12" fill="#656d76" text-anchor="middle">Native va/1 protocol</text>
-<rect x="48.0" y="220.0" width="172.0" height="50.0" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="134.0" y="242.0" font-size="14" fill="#1f2328" text-anchor="middle">xiaozhi-esp32 MCU</text>
-<text x="134.0" y="260.0" font-size="12" fill="#656d76" text-anchor="middle">Via Xiaozhi bridge</text>
-<line x1="48.0" y1="294.0" x2="220.0" y2="294.0" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="134.0" y="318.0" font-size="14" fill="#0969da" text-anchor="middle" font-weight="600">Wire Protocol va/1</text>
-<text x="134.0" y="342.0" font-size="12" fill="#656d76" text-anchor="middle">WebSocket JSON control</text>
-<text x="134.0" y="362.0" font-size="12" fill="#656d76" text-anchor="middle">16-byte audio frame header</text>
-<text x="134.0" y="382.0" font-size="12" fill="#656d76" text-anchor="middle">Per-frame turn_id &amp; seq</text>
-<text x="134.0" y="402.0" font-size="12" fill="#656d76" text-anchor="middle">Client playback receipts</text>
-<line x1="236.0" y1="205.0" x2="286.0" y2="205.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<line x1="288.0" y1="235.0" x2="238.0" y2="235.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="288.0" y="112.0" width="640.0" height="388.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
-<text x="306.0" y="140.0" font-size="14" fill="#0969da" text-anchor="start" font-weight="600">vak Core Runtime (vendor-neutral policy layer)</text>
-<rect x="306.0" y="156.0" width="604.0" height="52.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="322.0" y="177.0" font-size="14" fill="#1f2328" text-anchor="start" font-weight="600">Transport &amp; Protocol Gateway</text>
-<text x="322.0" y="196.0" font-size="12" fill="#656d76" text-anchor="start">va/1 codec · 1x real-time downlink pacing · 30 s reconnect resume · xiaozhi-esp32 bridge</text>
-<text x="306.0" y="234.0" font-size="12" fill="#656d76" text-anchor="start">Core state machines &amp; invariants (specified in docs/specs/ 01–06)</text>
-<rect x="306.0" y="246.0" width="111.2" height="58.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
-<text x="361.6" y="272.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Turn Engine</text>
-<text x="361.6" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">PTT &amp; open-mic</text>
-<rect x="429.2" y="246.0" width="111.2" height="58.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
-<text x="484.8" y="272.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Arbiter</text>
-<text x="484.8" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">3-stage fence</text>
-<rect x="552.4" y="246.0" width="111.2" height="58.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
-<text x="608.0" y="272.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Tool Closure</text>
-<text x="608.0" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">A0–A3 routes</text>
-<rect x="675.6" y="246.0" width="111.2" height="58.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
-<text x="731.2" y="272.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Context</text>
-<text x="731.2" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">Local authority</text>
-<rect x="798.8" y="246.0" width="111.2" height="58.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
-<text x="854.4" y="272.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Trace &amp; Eval</text>
-<text x="854.4" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">Stage timings</text>
-<line x1="556.0" y1="310.0" x2="556.0" y2="346.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<line x1="660.0" y1="346.0" x2="660.0" y2="310.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<text x="546.0" y="333.0" font-size="12" fill="#656d76" text-anchor="end">9 upstream primitives</text>
-<text x="670.0" y="333.0" font-size="12" fill="#656d76" text-anchor="start">Normalized events</text>
-<text x="306.0" y="372.0" font-size="12" fill="#656d76" text-anchor="start">Pipeline adapters (capability-driven degradation; empirical probing via vak probe)</text>
-<rect x="306.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="377.0" y="410.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">cascade</text>
-<text x="377.0" y="428.0" font-size="12" fill="#656d76" text-anchor="middle">STT → LLM → TTS</text>
-<rect x="460.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="531.0" y="410.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">half_cascade</text>
-<text x="531.0" y="428.0" font-size="12" fill="#656d76" text-anchor="middle">Audio LLM → TTS</text>
-<rect x="614.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="685.0" y="410.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">s2s</text>
-<text x="685.0" y="428.0" font-size="12" fill="#656d76" text-anchor="middle">Realtime S2S model</text>
-<rect x="768.0" y="384.0" width="142.0" height="58.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="839.0" y="410.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">full_duplex</text>
-<text x="839.0" y="428.0" font-size="12" fill="#656d76" text-anchor="middle">Native duplex model</text>
-<text x="306.0" y="476.0" font-size="12" fill="#656d76" text-anchor="start">CLI toolchain: vak new · vak run · vak bridge xiaozhi · vak probe · vak trace · vak eval · vak bench</text>
-<rect x="968.0" y="112.0" width="200.0" height="388.0" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
-<text x="1068.0" y="140.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="600">Application Layer</text>
-<rect x="982.0" y="162.0" width="172.0" height="60.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
-<text x="1068.0" y="189.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">agent.yaml</text>
-<text x="1068.0" y="207.0" font-size="12" fill="#656d76" text-anchor="middle">Pipeline &amp; providers</text>
-<rect x="982.0" y="240.0" width="172.0" height="60.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
-<text x="1068.0" y="267.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">persona.yaml</text>
-<text x="1068.0" y="285.0" font-size="12" fill="#656d76" text-anchor="middle">Instructions &amp; voice</text>
-<rect x="982.0" y="318.0" width="172.0" height="60.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
-<text x="1068.0" y="345.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">tools.py</text>
-<text x="1068.0" y="363.0" font-size="12" fill="#656d76" text-anchor="middle">@tool &amp; gate rules</text>
-<rect x="982.0" y="396.0" width="172.0" height="60.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
-<text x="1068.0" y="423.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">state_schema.yaml</text>
-<text x="1068.0" y="441.0" font-size="12" fill="#656d76" text-anchor="middle">Tracked state schema</text>
-<line x1="968.0" y1="306.0" x2="930.0" y2="306.0" stroke="#1a7f37" stroke-width="1.5" marker-end="url(#a-green)"/>
-<line x1="608.0" y1="500.0" x2="608.0" y2="530.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="32.0" y="532.0" width="1136.0" height="96.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="48.0" y="558.0" font-size="14" fill="#1f2328" text-anchor="start" font-weight="600">Providers</text>
-<text x="140.0" y="558.0" font-size="12" fill="#0969da" text-anchor="start" font-weight="600">STT</text>
-<text x="180.0" y="558.0" font-size="12" fill="#656d76" text-anchor="start">Volcengine Bi-Stream · Aliyun Paraformer · Deepgram · AssemblyAI · OpenAI · FunASR</text>
-<text x="140.0" y="581.0" font-size="12" fill="#0969da" text-anchor="start" font-weight="600">LLM</text>
-<text x="180.0" y="581.0" font-size="12" fill="#656d76" text-anchor="start">OpenAI-compatible · Volcengine Ark (thinking off) · Aliyun Bailian (thinking off)</text>
-<text x="140.0" y="604.0" font-size="12" fill="#0969da" text-anchor="start" font-weight="600">TTS</text>
-<text x="180.0" y="604.0" font-size="12" fill="#656d76" text-anchor="start">Volcengine v3 (token-stream) · Aliyun CosyVoice · OpenAI · Self-hosted CosyVoice</text>
-<text x="806.0" y="558.0" font-size="12" fill="#0969da" text-anchor="start" font-weight="600">S2S</text>
-<text x="856.0" y="558.0" font-size="12" fill="#656d76" text-anchor="start">OpenAI Realtime · Qwen-Omni Realtime</text>
-<text x="806.0" y="581.0" font-size="12" fill="#0969da" text-anchor="start" font-weight="600">Duplex</text>
-<text x="856.0" y="581.0" font-size="12" fill="#656d76" text-anchor="start">Moshi native full-duplex</text>
-<text x="806.0" y="604.0" font-size="12" fill="#0969da" text-anchor="start" font-weight="600">Mock</text>
-<text x="856.0" y="604.0" font-size="12" fill="#656d76" text-anchor="start">Offline deterministic simulators</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 676" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
+<rect x="0" y="0" width="1280" height="676" rx="10" fill="#ffffff"/>
+<rect x="1" y="1" width="1278" height="674" rx="10" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="32.0" y="22.0" width="246.2" height="22.0" rx="11" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="155.1" y="37.0" font-size="11" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">VAK RUNTIME LAYERED ARCHITECTURE</text>
+<text x="32.0" y="70.0" font-size="21" fill="#0f172a" text-anchor="start" font-weight="600">Layered Architecture of voice-agent-kit (vak)</text>
+<text x="32.0" y="94.0" font-size="13" fill="#64748b" text-anchor="start">Application code supplies four declarative files; turn protocol, arbitration, closure, and pipeline adaptation live in the runtime</text>
+<rect x="32.0" y="114.0" width="224.0" height="410.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="33.0" y="115.0" width="222.0" height="3.2" rx="2" fill="#4f46e5"/>
+<text x="144.0" y="142.0" font-size="14" fill="#0f172a" text-anchor="middle" font-weight="600">Clients &amp; Firmware</text>
+<rect x="48.0" y="160.0" width="192.0" height="54.0" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.2"/>
+<text x="144.0" y="184.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">Browser / Native App</text>
+<text x="144.0" y="200.5" font-size="11" fill="#64748b" text-anchor="middle">clients/web reference</text>
+<rect x="48.0" y="224.0" width="192.0" height="54.0" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="144.0" y="248.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">xiaozhi-esp32 Firmware</text>
+<text x="144.0" y="264.5" font-size="11" fill="#64748b" text-anchor="middle">Via vak bridge xiaozhi</text>
+<line x1="48.0" y1="294.0" x2="240.0" y2="294.0" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="72.0" y="308.0" width="144.0" height="22.0" rx="11" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="144.0" y="323.0" font-size="11" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">Wire Protocol va/1</text>
+<text x="144.0" y="352.0" font-size="12" fill="#334155" text-anchor="middle">WebSocket JSON control</text>
+<text x="144.0" y="376.0" font-size="12" fill="#64748b" text-anchor="middle">16-byte binary frame header</text>
+<text x="144.0" y="400.0" font-size="12" fill="#334155" text-anchor="middle">Per-frame turn_id &amp; u32 seq</text>
+<text x="144.0" y="424.0" font-size="12" fill="#64748b" text-anchor="middle">30 s reconnect frame resume</text>
+<text x="144.0" y="448.0" font-size="12" fill="#334155" text-anchor="middle">DAC-consumed play receipts</text>
+<text x="144.0" y="472.0" font-size="12" fill="#64748b" text-anchor="middle">ping / pong clock anchors</text>
+<line x1="256.0" y1="206.0" x2="301.0" y2="206.0" stroke="#0284c7" stroke-width="1.5"/>
+<polygon points="306.0,206.0 299.2,209.3 299.2,202.7" fill="#0284c7"/>
+<line x1="308.0" y1="240.0" x2="263.0" y2="240.0" stroke="#4f46e5" stroke-width="1.5"/>
+<polygon points="258.0,240.0 264.8,236.7 264.8,243.3" fill="#4f46e5"/>
+<rect x="308.0" y="114.0" width="684.0" height="410.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="309.0" y="115.0" width="682.0" height="3.2" rx="2" fill="#0284c7"/>
+<text x="328.0" y="142.0" font-size="14" fill="#0284c7" text-anchor="start" font-weight="600">vak Core Runtime (zero vendor-name branches)</text>
+<rect x="838.0" y="126.0" width="136.0" height="20.0" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="906.0" y="140.0" font-size="11" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">docs/specs/ 01–06</text>
+<rect x="328.0" y="158.0" width="644.0" height="54.0" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+<text x="344.0" y="179.0" font-size="13" fill="#0f172a" text-anchor="start" font-weight="600">Transport &amp; Protocol Gateway (vak.transport &amp; vak.bridge)</text>
+<text x="344.0" y="198.0" font-size="11" fill="#64748b" text-anchor="start">va/1 codec · lead_ms downlink pacing · reconnect ring buffer · xiaozhi-esp32 bridge &amp; MCP proxy</text>
+<text x="328.0" y="234.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="600">Pipeline-Independent Policy Kernel (vak.core)</text>
+<rect x="328.0" y="246.0" width="119.2" height="60.0" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="387.6" y="273.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">Turn Engine</text>
+<text x="387.6" y="289.5" font-size="11" fill="#64748b" text-anchor="middle">PTT &amp; open-mic</text>
+<rect x="459.2" y="246.0" width="119.2" height="60.0" rx="6" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.2"/>
+<text x="518.8" y="273.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">Arbiter</text>
+<text x="518.8" y="289.5" font-size="11" fill="#64748b" text-anchor="middle">3-stage fence</text>
+<rect x="590.4" y="246.0" width="119.2" height="60.0" rx="6" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.2"/>
+<text x="650.0" y="273.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">Tool Closure</text>
+<text x="650.0" y="289.5" font-size="11" fill="#64748b" text-anchor="middle">A0–A3 · 6 states</text>
+<rect x="721.6" y="246.0" width="119.2" height="60.0" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.2"/>
+<text x="781.2" y="273.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">ContextStore</text>
+<text x="781.2" y="289.5" font-size="11" fill="#64748b" text-anchor="middle">Receipt truncate</text>
+<rect x="852.8" y="246.0" width="119.2" height="60.0" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="912.4" y="273.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">Trace &amp; Eval</text>
+<text x="912.4" y="289.5" font-size="11" fill="#64748b" text-anchor="middle">Stages · L0/L1</text>
+<line x1="604.0" y1="312.0" x2="604.0" y2="345.0" stroke="#0284c7" stroke-width="1.5"/>
+<polygon points="604.0,350.0 600.7,343.2 607.3,343.2" fill="#0284c7"/>
+<line x1="696.0" y1="350.0" x2="696.0" y2="317.0" stroke="#059669" stroke-width="1.5"/>
+<polygon points="696.0,312.0 699.3,318.8 692.7,318.8" fill="#059669"/>
+<text x="592.0" y="335.0" font-size="12" fill="#0284c7" text-anchor="end" font-weight="600">9 upstream primitives</text>
+<text x="708.0" y="335.0" font-size="12" fill="#059669" text-anchor="start" font-weight="600">Normalized events</text>
+<text x="328.0" y="374.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="600">Upstream Pipeline Adapters (capability-driven degradation; empirical probing via vak probe)</text>
+<rect x="328.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.2"/>
+<text x="404.0" y="413.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">cascade</text>
+<text x="404.0" y="429.5" font-size="11" fill="#64748b" text-anchor="middle">STT → LLM → TTS</text>
+<rect x="492.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.2"/>
+<text x="568.0" y="413.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">half_cascade</text>
+<text x="568.0" y="429.5" font-size="11" fill="#64748b" text-anchor="middle">Audio LLM → TTS</text>
+<rect x="656.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#ffffff" stroke="#9333ea" stroke-width="1.2"/>
+<text x="732.0" y="413.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">s2s</text>
+<text x="732.0" y="429.5" font-size="11" fill="#64748b" text-anchor="middle">Realtime S2S model</text>
+<rect x="820.0" y="386.0" width="152.0" height="60.0" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.2"/>
+<text x="896.0" y="413.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">full_duplex</text>
+<text x="896.0" y="429.5" font-size="11" fill="#64748b" text-anchor="middle">Native duplex model</text>
+<rect x="328.0" y="462.0" width="644.0" height="44.0" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="650.0" y="489.0" font-size="12" fill="#334155" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">CLI:  vak new  ·  vak run  ·  vak bridge xiaozhi  ·  vak probe  ·  vak trace  ·  vak eval  ·  vak bench</text>
+<rect x="1036.0" y="114.0" width="212.0" height="410.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="1037.0" y="115.0" width="210.0" height="3.2" rx="2" fill="#059669"/>
+<text x="1142.0" y="142.0" font-size="14" fill="#059669" text-anchor="middle" font-weight="600">Application Layer</text>
+<rect x="1052.0" y="166.0" width="180.0" height="64.0" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="195.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">agent.yaml</text>
+<text x="1142.0" y="211.5" font-size="11" fill="#64748b" text-anchor="middle">Pipeline &amp; providers</text>
+<rect x="1052.0" y="250.0" width="180.0" height="64.0" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="279.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">persona.yaml</text>
+<text x="1142.0" y="295.5" font-size="11" fill="#64748b" text-anchor="middle">Persona &amp; voice</text>
+<rect x="1052.0" y="334.0" width="180.0" height="64.0" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="363.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">tools.py</text>
+<text x="1142.0" y="379.5" font-size="11" fill="#64748b" text-anchor="middle">@tool gates &amp; keys</text>
+<rect x="1052.0" y="418.0" width="180.0" height="64.0" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.2"/>
+<text x="1142.0" y="447.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">state_schema.yaml</text>
+<text x="1142.0" y="463.5" font-size="11" fill="#64748b" text-anchor="middle">Tracked state schema</text>
+<line x1="1036.0" y1="318.0" x2="999.0" y2="318.0" stroke="#059669" stroke-width="1.5"/>
+<polygon points="994.0,318.0 1000.8,314.7 1000.8,321.3" fill="#059669"/>
+<line x1="650.0" y1="524.0" x2="650.0" y2="545.0" stroke="#64748b" stroke-width="1.5"/>
+<polygon points="650.0,550.0 646.7,543.2 653.3,543.2" fill="#64748b"/>
+<rect x="32.0" y="552.0" width="1216.0" height="100.0" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+<text x="50.0" y="580.0" font-size="14" fill="#0f172a" text-anchor="start" font-weight="600">Built-in Providers</text>
+<rect x="184.0" y="566.0" width="48.0" height="20.0" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="208.0" y="580.0" font-size="11" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">STT</text>
+<text x="242.0" y="580.0" font-size="12" fill="#334155" text-anchor="start">Volcengine Bi-Stream · Aliyun Paraformer · Deepgram · AssemblyAI · OpenAI · Self-hosted FunASR</text>
+<rect x="184.0" y="592.0" width="48.0" height="20.0" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="208.0" y="606.0" font-size="11" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">LLM</text>
+<text x="242.0" y="606.0" font-size="12" fill="#334155" text-anchor="start">OpenAI-compatible · Volcengine Ark (thinking off + fast tier) · Aliyun Bailian (thinking off)</text>
+<rect x="184.0" y="618.0" width="48.0" height="20.0" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+<text x="208.0" y="632.0" font-size="11" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">TTS</text>
+<text x="242.0" y="632.0" font-size="12" fill="#334155" text-anchor="start">Volcengine v3 (token-level bi-stream) · Aliyun CosyVoice · OpenAI · Self-hosted CosyVoice</text>
+<rect x="872.0" y="566.0" width="62.0" height="20.0" rx="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.2"/>
+<text x="903.0" y="580.0" font-size="11" fill="#9333ea" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">S2S</text>
+<text x="944.0" y="580.0" font-size="12" fill="#334155" text-anchor="start">OpenAI Realtime GA · Qwen-Omni Realtime</text>
+<rect x="872.0" y="592.0" width="62.0" height="20.0" rx="10" fill="#d1fae5" stroke="#059669" stroke-width="1.2"/>
+<text x="903.0" y="606.0" font-size="11" fill="#059669" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">Duplex</text>
+<text x="944.0" y="606.0" font-size="12" fill="#334155" text-anchor="start">Moshi native full-duplex</text>
+<rect x="872.0" y="618.0" width="62.0" height="20.0" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="903.0" y="632.0" font-size="11" fill="#d97706" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">Mock</text>
+<text x="944.0" y="632.0" font-size="12" fill="#334155" text-anchor="start">Zero-key deterministic simulators</text>
 </svg>

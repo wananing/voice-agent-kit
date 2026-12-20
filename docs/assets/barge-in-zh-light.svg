@@ -1,52 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 684" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
-<defs><marker id="a-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#656d76"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker><marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bc4c00"/></marker></defs>
-<rect x="0" y="0" width="1200" height="684" fill="#ffffff"/>
-<text x="32.0" y="52.0" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">打断与代际冲刷时序（Barge-In &amp; Generation Fencing）</text>
-<text x="32.0" y="78.0" font-size="14" fill="#656d76" text-anchor="start">用户在播报中途插话或按键：端侧立即停播并上报实际已播毫秒数，服务端递增代际丢弃在途残余帧并精确截断上下文</text>
-<rect x="104.0" y="102.0" width="192.0" height="36.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="200.0" y="125.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">客户端 / 硬件设备</text>
-<line x1="200.0" y1="138.0" x2="200.0" y2="654.0" stroke="#d0d7de" stroke-width="1.5"/>
-<rect x="504.0" y="102.0" width="192.0" height="36.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="600.0" y="125.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">vak 运行时</text>
-<line x1="600.0" y1="138.0" x2="600.0" y2="654.0" stroke="#d0d7de" stroke-width="1.5"/>
-<rect x="904.0" y="102.0" width="192.0" height="36.0" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="1000.0" y="125.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">上游模型 / TTS</text>
-<line x1="1000.0" y1="138.0" x2="1000.0" y2="654.0" stroke="#d0d7de" stroke-width="1.5"/>
-<line x1="200.0" y1="172.0" x2="595.0" y2="172.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="248.0" y="152.0" width="304.0" height="17.0" rx="3" fill="#ffffff"/>
-<text x="400.0" y="165.0" font-size="12" fill="#1f2328" text-anchor="middle">turn.start {turn_1} · 上行音频帧 · turn.end</text>
-<line x1="600.0" y1="208.0" x2="995.0" y2="208.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="691.4" y="188.0" width="217.1" height="17.0" rx="3" fill="#ffffff"/>
-<text x="800.0" y="201.0" font-size="12" fill="#1f2328" text-anchor="middle">commit_turn · request_response</text>
-<line x1="1000.0" y1="244.0" x2="605.0" y2="244.0" stroke="#0969da" stroke-width="1.5" marker-end="url(#a-blue)"/>
-<rect x="686.8" y="224.0" width="226.5" height="17.0" rx="3" fill="#ffffff"/>
-<text x="800.0" y="237.0" font-size="12" fill="#0969da" text-anchor="middle">流式文本与音频块（generation = 1）</text>
-<line x1="600.0" y1="280.0" x2="205.0" y2="280.0" stroke="#0969da" stroke-width="1.5" marker-end="url(#a-blue)"/>
-<rect x="223.5" y="260.0" width="353.0" height="17.0" rx="3" fill="#ffffff"/>
-<text x="400.0" y="273.0" font-size="12" fill="#0969da" text-anchor="middle">tts.start · tts.sentence_start · 按实时节拍下发音频</text>
-<line x1="32.0" y1="308.0" x2="1168.0" y2="308.0" stroke="#bc4c00" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="44.0" y="326.0" font-size="12" fill="#bc4c00" text-anchor="start" font-weight="600">播报中途用户按下按键或触发开放麦语音打断</text>
-<rect x="46.0" y="342.0" width="308.0" height="46.0" rx="6" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
-<text x="200.0" y="362.0" font-size="14" fill="#1f2328" text-anchor="middle">单帧周期内立即停止本地播放</text>
-<text x="200.0" y="380.0" font-size="12" fill="#656d76" text-anchor="middle">本地播放代际 +1，记录已播毫秒数</text>
-<line x1="200.0" y1="408.0" x2="595.0" y2="408.0" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#a-orange)"/>
-<rect x="181.2" y="388.0" width="437.7" height="17.0" rx="3" fill="#ffffff"/>
-<text x="400.0" y="401.0" font-size="12" fill="#bc4c00" text-anchor="middle">playback.interrupted {played_ms} · abort · turn.start {turn_2}</text>
-<rect x="434.0" y="426.0" width="332.0" height="46.0" rx="6" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
-<text x="600.0" y="446.0" font-size="14" fill="#1f2328" text-anchor="middle">仲裁器 generation + 1，清空队列</text>
-<text x="600.0" y="464.0" font-size="12" fill="#656d76" text-anchor="middle">按回执 played_ms 截断本地权威上下文</text>
-<line x1="600.0" y1="492.0" x2="995.0" y2="492.0" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#a-orange)"/>
-<rect x="608.3" y="472.0" width="383.4" height="17.0" rx="3" fill="#ffffff"/>
-<text x="800.0" y="485.0" font-size="12" fill="#bc4c00" text-anchor="middle">cancel_response · truncate(audio_end_ms) · 闭合在途工具</text>
-<line x1="1000.0" y1="530.0" x2="605.0" y2="530.0" stroke="#656d76" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a-mute)"/>
-<rect x="680.6" y="510.0" width="238.7" height="17.0" rx="3" fill="#ffffff"/>
-<text x="800.0" y="523.0" font-size="12" fill="#1f2328" text-anchor="middle">网络在途迟到音频包（generation = 1）</text>
-<rect x="609.0" y="535.0" width="291.5" height="17.0" rx="3" fill="#ffffff"/>
-<text x="614.0" y="548.0" font-size="12" fill="#bc4c00" text-anchor="start">代际校验不匹配：在网关侧直接丢弃，不进入新回合</text>
-<line x1="600.0" y1="576.0" x2="205.0" y2="576.0" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#a-orange)"/>
-<rect x="228.2" y="556.0" width="343.6" height="17.0" rx="3" fill="#ffffff"/>
-<text x="400.0" y="569.0" font-size="12" fill="#bc4c00" text-anchor="middle">flush.start · flush.end · tts.stop {interrupted}</text>
-<line x1="600.0" y1="612.0" x2="205.0" y2="612.0" stroke="#656d76" stroke-width="1.5" marker-end="url(#a-mute)"/>
-<rect x="207.7" y="592.0" width="384.6" height="17.0" rx="3" fill="#ffffff"/>
-<text x="400.0" y="605.0" font-size="12" fill="#1f2328" text-anchor="middle">turn.closed {turn_1, interrupted} → 无缝进入 turn_2 推理</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 688" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
+<rect x="0" y="0" width="1280" height="688" rx="10" fill="#ffffff"/>
+<rect x="1" y="1" width="1278" height="686" rx="10" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="32.0" y="22.0" width="280.3" height="22.0" rx="11" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="172.2" y="37.0" font-size="11" fill="#d97706" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">BARGE-IN &amp; 3-STAGE GENERATION FENCING</text>
+<text x="32.0" y="70.0" font-size="21" fill="#0f172a" text-anchor="start" font-weight="600">打断与三级代际冲刷时序（实听回执截断与迟到帧拦截）</text>
+<text x="32.0" y="94.0" font-size="13" fill="#64748b" text-anchor="start">用户在播报中途按键或开口：终端单周期停播并上报实听毫秒数，运行时递增 generation 冲刷队列并拦截网络在途旧包</text>
+<rect x="104.0" y="114.0" width="224.0" height="40.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="105.0" y="115.0" width="222.0" height="3.2" rx="2" fill="#4f46e5"/>
+<text x="216.0" y="139.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">终端 / 硬件固件</text>
+<line x1="216.0" y1="154.0" x2="216.0" y2="660.0" stroke="#94a3b8" stroke-width="1.4"/>
+<rect x="528.0" y="114.0" width="224.0" height="40.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="529.0" y="115.0" width="222.0" height="3.2" rx="2" fill="#0284c7"/>
+<text x="640.0" y="139.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">vak 运行时内核</text>
+<line x1="640.0" y1="154.0" x2="640.0" y2="660.0" stroke="#94a3b8" stroke-width="1.4"/>
+<rect x="952.0" y="114.0" width="224.0" height="40.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="953.0" y="115.0" width="222.0" height="3.2" rx="2" fill="#9333ea"/>
+<text x="1064.0" y="139.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">上游模型 / 流式 TTS</text>
+<line x1="1064.0" y1="154.0" x2="1064.0" y2="660.0" stroke="#94a3b8" stroke-width="1.4"/>
+<line x1="216.0" y1="188.0" x2="631.0" y2="188.0" stroke="#64748b" stroke-width="1.6"/>
+<polygon points="636.0,188.0 629.2,191.3 629.2,184.7" fill="#64748b"/>
+<rect x="266.3" y="167.0" width="323.4" height="17.0" rx="3" fill="#ffffff"/>
+<text x="428.0" y="180.0" font-size="12" fill="#334155" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">turn.start {turn_1} · audio frames · turn.end</text>
+<line x1="640.0" y1="224.0" x2="1055.0" y2="224.0" stroke="#64748b" stroke-width="1.6"/>
+<polygon points="1060.0,224.0 1053.2,227.3 1053.2,220.7" fill="#64748b"/>
+<rect x="743.4" y="203.0" width="217.1" height="17.0" rx="3" fill="#ffffff"/>
+<text x="852.0" y="216.0" font-size="12" fill="#334155" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">commit_turn · request_response</text>
+<line x1="1064.0" y1="260.0" x2="649.0" y2="260.0" stroke="#0284c7" stroke-width="1.6"/>
+<polygon points="644.0,260.0 650.8,256.7 650.8,263.3" fill="#0284c7"/>
+<rect x="712.6" y="239.0" width="278.8" height="17.0" rx="3" fill="#ffffff"/>
+<text x="852.0" y="252.0" font-size="12" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">sentence + audio chunks (generation = 1)</text>
+<line x1="640.0" y1="296.0" x2="225.0" y2="296.0" stroke="#0284c7" stroke-width="1.6"/>
+<polygon points="220.0,296.0 226.8,292.7 226.8,299.3" fill="#0284c7"/>
+<rect x="236.0" y="275.0" width="383.9" height="17.0" rx="3" fill="#ffffff"/>
+<text x="428.0" y="288.0" font-size="12" fill="#0284c7" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">tts.start · tts.sentence_start · paced audio (gen = 1)</text>
+<line x1="32.0" y1="324.0" x2="1248.0" y2="324.0" stroke="#d97706" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="44.0" y="332.0" width="344.0" height="22.0" rx="11" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="216.0" y="347.0" font-size="11" fill="#d97706" text-anchor="middle" font-weight="600">播报中途触发用户打断（按键按下或开放麦语音起始）</text>
+<rect x="48.0" y="364.0" width="336.0" height="50.0" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="216.0" y="386.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">1. 单事件周期内立即停止本地扬声器播放</text>
+<text x="216.0" y="402.5" font-size="11" fill="#64748b" text-anchor="middle">本地 play_gen + 1，统计 DAC 实际消费样本毫秒数</text>
+<line x1="216.0" y1="434.0" x2="631.0" y2="434.0" stroke="#d97706" stroke-width="1.6"/>
+<polygon points="636.0,434.0 629.2,437.3 629.2,430.7" fill="#d97706"/>
+<rect x="209.2" y="413.0" width="437.7" height="17.0" rx="3" fill="#ffffff"/>
+<text x="428.0" y="426.0" font-size="12" fill="#d97706" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">playback.interrupted {played_ms} · abort · turn.start {turn_2}</text>
+<rect x="438.0" y="452.0" width="404.0" height="50.0" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="640.0" y="474.0" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="600">2. 仲裁器 generation + 1（入队/授权/发包三处围栏）</text>
+<text x="640.0" y="490.5" font-size="11" fill="#64748b" text-anchor="middle">按客户端回执 played_ms 将本地权威上下文截断至实听文本</text>
+<line x1="640.0" y1="522.0" x2="1055.0" y2="522.0" stroke="#d97706" stroke-width="1.6"/>
+<polygon points="1060.0,522.0 1053.2,525.3 1053.2,518.7" fill="#d97706"/>
+<rect x="660.0" y="501.0" width="383.9" height="17.0" rx="3" fill="#ffffff"/>
+<text x="852.0" y="514.0" font-size="12" fill="#d97706" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">cancel_response · truncate(audio_end_ms) · close_tools</text>
+<line x1="1064.0" y1="560.0" x2="649.0" y2="560.0" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polygon points="644.0,560.0 650.8,556.7 650.8,563.3" fill="#64748b"/>
+<rect x="699.2" y="539.0" width="305.7" height="17.0" rx="3" fill="#ffffff"/>
+<text x="852.0" y="552.0" font-size="12" fill="#334155" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">in-flight stale audio delta (generation = 1)</text>
+<rect x="656.0" y="566.0" width="352.0" height="22.0" rx="11" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="832.0" y="581.0" font-size="11" fill="#d97706" text-anchor="middle" font-weight="600">代际不匹配 (gen 1 != gen 2)：网关当场丢弃，零串音</text>
+<line x1="640.0" y1="606.0" x2="225.0" y2="606.0" stroke="#d97706" stroke-width="1.6"/>
+<polygon points="220.0,606.0 226.8,602.7 226.8,609.3" fill="#d97706"/>
+<rect x="256.2" y="585.0" width="343.6" height="17.0" rx="3" fill="#ffffff"/>
+<text x="428.0" y="598.0" font-size="12" fill="#d97706" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">flush.start · flush.end · tts.stop {interrupted}</text>
+<line x1="640.0" y1="642.0" x2="225.0" y2="642.0" stroke="#059669" stroke-width="1.6"/>
+<polygon points="220.0,642.0 226.8,638.7 226.8,645.3" fill="#059669"/>
+<rect x="255.6" y="621.0" width="344.8" height="17.0" rx="3" fill="#ffffff"/>
+<text x="428.0" y="634.0" font-size="12" fill="#059669" text-anchor="middle" font-weight="600" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace">turn.closed {turn_1, interrupted} → turn_2 active</text>
 </svg>

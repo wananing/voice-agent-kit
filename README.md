@@ -6,7 +6,7 @@
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![Tests](https://img.shields.io/badge/tests-1072%20passing-brightgreen.svg)
 
-<img src="docs/assets/social-preview.png" alt="voice-agent-kit — 面向实时语音 Agent 的协议驱动 Python 运行时" width="100%">
+<img src="docs/assets/hero-banner.png" alt="voice-agent-kit — 协议驱动、支持四类链路无缝切换的实时语音运行时" width="100%">
 
 `voice-agent-kit`（Python 包名 `vak`）是一个按明确协议与模块规范实现的实时语音 Agent 运行时，内置客户端回合协议（`va/1`）、打断与代际冲刷、输出仲裁、工具调用收口、会话重建与分段延迟追踪（trace）。应用层只需提供人设配置、工具函数和 `agent.yaml`，即可在不修改设备通信协议与业务代码的前提下，将同一 Agent 运行于级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工四类链路上。
 
@@ -14,7 +14,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-zh-dark.svg">
-  <img alt="vak 的分层结构：客户端通过 va/1 协议连接 vak 运行时（传输层、核心模块、四种链路的上游适配层）；开发者编写 agent.yaml、persona.yaml、tools.py 和 state_schema.yaml；各厂商的 provider 接入最下层" src="docs/assets/architecture-zh-light.svg" width="100%">
+  <img alt="voice-agent-kit 分层运行时架构：终端与固件经 va/1 协议或 xiaozhi-esp32 桥接接入 vak 核心运行时（回合状态机、三级代际输出仲裁、六终态工具收口、权威上下文与分段 Trace），统一适配四类链路形态" src="docs/assets/architecture-zh-light.svg" width="100%">
 </picture>
 
 ## 设计动机
