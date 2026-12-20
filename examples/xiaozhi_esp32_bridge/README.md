@@ -6,6 +6,11 @@
 
 ## 协议映射说明
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/xiaozhi-bridge-zh-dark.svg">
+  <img alt="xiaozhi-esp32 硬件固件与 vak 运行时的协议桥接拓扑" src="../../docs/assets/xiaozhi-bridge-zh-light.svg" width="100%">
+</picture>
+
 `xiaozhi-esp32` 设备协议本身不包含 `turn_id` 和播放进度回执（代码分析见手册 [`04-projects/devices/xiaozhi-esp32.md`](https://github.com/wananing/voice-agent-handbook/blob/master/04-projects/devices/xiaozhi-esp32.md)）。桥接层在服务端侧做如下转换：
 
 - **回合标识**：收到 `listen(state="start")` 或 `listen(state="detect")` 时，由桥接层分配客户端回合号 `c1, c2, ...` 并向内部 `Session` 发送 `va/1` 的 `turn.start`；收到 `listen(state="stop")` 时发送 `turn.end`。

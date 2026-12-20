@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
+<defs><marker id="a-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#656d76"/></marker><marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bc4c00"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<rect x="0" y="0" width="1200" height="520" fill="#ffffff"/>
+<text x="32.0" y="52.0" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">Zero-Reflash Hardware Bridge for xiaozhi-esp32 Firmware (vak bridge xiaozhi)</text>
+<text x="32.0" y="78.0" font-size="14" fill="#656d76" text-anchor="start">Maps xiaozhi-esp32's connection-level wire protocol onto vak's turn-fenced state machine and four interchangeable pipelines</text>
+<rect x="32.0" y="110.0" width="288.0" height="376.0" rx="6" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="138.0" font-size="14" fill="#bc4c00" text-anchor="middle" font-weight="600">xiaozhi-esp32 Hardware</text>
+<text x="176.0" y="158.0" font-size="12" fill="#656d76" text-anchor="middle">Stock ESP32-S3 / C3 / P4 Firmware</text>
+<rect x="48.0" y="178.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="203.0" font-size="14" fill="#1f2328" text-anchor="middle">Acoustic Front-End &amp; FSM</text>
+<text x="176.0" y="221.0" font-size="12" fill="#656d76" text-anchor="middle">PTT / Auto / Realtime + AFE</text>
+<rect x="48.0" y="250.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="275.0" font-size="14" fill="#1f2328" text-anchor="middle">Opus Audio Codec</text>
+<text x="176.0" y="293.0" font-size="12" fill="#656d76" text-anchor="middle">16 kHz in / 24 kHz out (60 ms)</text>
+<rect x="48.0" y="322.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle">Shallow Queue (≤1.2 s)</text>
+<text x="176.0" y="365.0" font-size="12" fill="#656d76" text-anchor="middle">Drops frames if faster than 1x</text>
+<rect x="48.0" y="394.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="419.0" font-size="14" fill="#1f2328" text-anchor="middle">On-Device MCP Server</text>
+<text x="176.0" y="437.0" font-size="12" fill="#656d76" text-anchor="middle">Volume · Screen · Camera · GPIO</text>
+<line x1="320.0" y1="214.0" x2="444.0" y2="214.0" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#a-orange)"/>
+<text x="382.0" y="196.0" font-size="12" fill="#1f2328" text-anchor="middle">hello · listen</text>
+<text x="382.0" y="210.0" font-size="12" fill="#656d76" text-anchor="middle">raw Opus</text>
+<line x1="446.0" y1="294.0" x2="322.0" y2="294.0" stroke="#0969da" stroke-width="1.5" marker-end="url(#a-blue)"/>
+<text x="384.0" y="276.0" font-size="12" fill="#0969da" text-anchor="middle">tts · stt · llm</text>
+<text x="384.0" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">60 ms paced</text>
+<line x1="322.0" y1="374.0" x2="444.0" y2="374.0" stroke="#1a7f37" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#a-green)" marker-end="url(#a-green)"/>
+<text x="383.0" y="364.0" font-size="12" fill="#1a7f37" text-anchor="middle">JSON-RPC MCP</text>
+<rect x="448.0" y="110.0" width="360.0" height="376.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="138.0" font-size="14" fill="#0969da" text-anchor="middle" font-weight="600">XiaozhiBridgeSession Gateway</text>
+<text x="628.0" y="158.0" font-size="12" fill="#656d76" text-anchor="middle">vak/bridge/xiaozhi.py (protocol semantic translation)</text>
+<rect x="464.0" y="178.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="203.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">1. Synthetic Turn IDs (turn_id)</text>
+<text x="628.0" y="221.0" font-size="12" fill="#656d76" text-anchor="middle">Maps stateless listen to explicit turns</text>
+<rect x="464.0" y="250.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="275.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">2. 1x Real-Time Pacer (60 ms)</text>
+<text x="628.0" y="293.0" font-size="12" fill="#656d76" text-anchor="middle">Prevents MCU 1.2 s buffer overflow</text>
+<rect x="464.0" y="322.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">3. Abort Fence &amp; Time Estimate</text>
+<text x="628.0" y="365.0" font-size="12" fill="#656d76" text-anchor="middle">Fences late frames; estimates played_ms</text>
+<rect x="464.0" y="394.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="419.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">4. Device MCP Tool Proxy</text>
+<text x="628.0" y="437.0" font-size="12" fill="#656d76" text-anchor="middle">Queries tools/list into vak registry</text>
+<line x1="808.0" y1="254.0" x2="884.0" y2="254.0" stroke="#0969da" stroke-width="1.5" marker-end="url(#a-blue)"/>
+<line x1="886.0" y1="314.0" x2="810.0" y2="314.0" stroke="#1a7f37" stroke-width="1.5" marker-end="url(#a-green)"/>
+<text x="847.0" y="242.0" font-size="12" fill="#0969da" text-anchor="middle" font-weight="600">va/1</text>
+<text x="847.0" y="334.0" font-size="12" fill="#656d76" text-anchor="middle">PCM/Opus</text>
+<rect x="888.0" y="110.0" width="280.0" height="376.0" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="138.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="600">vak Runtime &amp; 4 Pipelines</text>
+<text x="1028.0" y="158.0" font-size="12" fill="#656d76" text-anchor="middle">Switch topologies via agent.yaml</text>
+<rect x="904.0" y="178.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="203.0" font-size="14" fill="#1f2328" text-anchor="middle">Cascade Pipeline</text>
+<text x="1028.0" y="221.0" font-size="12" fill="#656d76" text-anchor="middle">Volcengine / Aliyun / Deepgram</text>
+<rect x="904.0" y="250.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="275.0" font-size="14" fill="#1f2328" text-anchor="middle">Half-Cascade Pipeline</text>
+<text x="1028.0" y="293.0" font-size="12" fill="#656d76" text-anchor="middle">Audio LLM + streaming TTS</text>
+<rect x="904.0" y="322.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle">End-to-End S2S Pipeline</text>
+<text x="1028.0" y="365.0" font-size="12" fill="#656d76" text-anchor="middle">OpenAI / Qwen-Omni Realtime</text>
+<rect x="904.0" y="394.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="419.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">Tool Closure &amp; JSONL Trace</text>
+<text x="1028.0" y="437.0" font-size="12" fill="#656d76" text-anchor="middle">6-state closure &amp; stage timings</text>
+</svg>

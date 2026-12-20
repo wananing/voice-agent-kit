@@ -6,13 +6,15 @@
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![Tests](https://img.shields.io/badge/tests-1072%20passing-brightgreen.svg)
 
+<img src="docs/assets/social-preview.png" alt="voice-agent-kit — 面向实时语音 Agent 的协议驱动 Python 运行时" width="100%">
+
 `voice-agent-kit`（Python 包名 `vak`）是一个按明确协议与模块规范实现的实时语音 Agent 运行时，内置客户端回合协议（`va/1`）、打断与代际冲刷、输出仲裁、工具调用收口、会话重建与分段延迟追踪（trace）。应用层只需提供人设配置、工具函数和 `agent.yaml`，即可在不修改设备通信协议与业务代码的前提下，将同一 Agent 运行于级联（STT → LLM → TTS）、半级联、端到端语音模型（S2S）和原生全双工四类链路上。
 
 > **当前状态：v0.1。** 四种链路均已实现，并由 1072 项 Python 测试与 23 项浏览器端测试覆盖。火山引擎、阿里云、OpenAI、Deepgram、AssemblyAI 等厂商适配器以及 `xiaozhi-esp32` 协议桥接均已按协议规范实现，**尚未连接真实云服务或实体硬件运行验证**。详见[状态与限制](#状态与限制)。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
-  <img alt="vak 的分层结构：客户端通过 va/1 协议连接 vak 运行时（传输层、核心模块、四种链路的上游适配层）；开发者编写 agent.yaml、persona.yaml、tools.py 和 state_schema.yaml；各厂商的 provider 接入最下层" src="docs/assets/architecture-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-zh-dark.svg">
+  <img alt="vak 的分层结构：客户端通过 va/1 协议连接 vak 运行时（传输层、核心模块、四种链路的上游适配层）；开发者编写 agent.yaml、persona.yaml、tools.py 和 state_schema.yaml；各厂商的 provider 接入最下层" src="docs/assets/architecture-zh-light.svg" width="100%">
 </picture>
 
 ## 设计动机
@@ -80,8 +82,8 @@ async def add_note(item: str) -> dict:
 ## 运行时提供的能力
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/barge-in-dark.svg">
-  <img alt="打断时序：设备在本地停止播放并发送 playback.interrupted、abort、turn.start；vak 递增代际并冲刷队列，取消上游回复并截断至已播放位置，丢弃旧代际的迟到音频，以 interrupted 结束旧回合" src="docs/assets/barge-in-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/barge-in-zh-dark.svg">
+  <img alt="打断时序：设备在本地停止播放并发送 playback.interrupted、abort、turn.start；vak 递增代际并冲刷队列，取消上游回复并截断至已播放位置，丢弃旧代际的迟到音频，以 interrupted 结束旧回合" src="docs/assets/barge-in-zh-light.svg" width="100%">
 </picture>
 
 - **回合协议**（[规范 01](docs/specs/01-turn-model-and-client-protocol.md)）：每一帧上下行音频均携带 `turn_id`，所有回合均收敛至明确终态。按键说话与开放麦共享同一状态机实现，连接中断后支持在 30 s 窗口内恢复会话。
@@ -158,6 +160,11 @@ uv run vak trace summarize my_agent/traces/*.jsonl           # 统计首音 P50 
 | `vak trace check / summarize` | 校验 trace，统计首音及分段耗时 |
 | `vak eval l0 / l1` | 决策层与对话层评测 |
 | `vak bench` | 在当前网络环境下测量级联各环节候选方案的耗时，支持导出 Markdown（[docs/bench.md](docs/bench.md)、[BENCHMARKS.md](BENCHMARKS.md)） |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/xiaozhi-bridge-zh-dark.svg">
+  <img alt="xiaozhi-esp32 硬件固件免改刷桥接拓扑：通过 XiaozhiBridgeSession 补齐 turn_id、执行 60 ms 实时节拍流控、建立打断代际围栏并代理端侧 MCP 工具，无缝接入 vak 四种链路" src="docs/assets/xiaozhi-bridge-zh-light.svg" width="100%">
+</picture>
 
 ## 与 pipecat、LiveKit Agents、TEN 的关系
 

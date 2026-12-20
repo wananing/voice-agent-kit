@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="100%" font-family="-apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
+<defs><marker id="a-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#656d76"/></marker><marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#bc4c00"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<rect x="0" y="0" width="1200" height="520" fill="#ffffff"/>
+<text x="32.0" y="52.0" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">xiaozhi-esp32 硬件固件免改刷桥接拓扑（vak bridge xiaozhi）</text>
+<text x="32.0" y="78.0" font-size="14" fill="#656d76" text-anchor="start">在不重刷 ESP32 固件的前提下，将轻量连接级设备协议映射为带 turn_id、代际冲刷与 MCP 代理的标准化运行时会话</text>
+<rect x="32.0" y="110.0" width="288.0" height="376.0" rx="6" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="138.0" font-size="14" fill="#bc4c00" text-anchor="middle" font-weight="600">xiaozhi-esp32 硬件终端</text>
+<text x="176.0" y="158.0" font-size="12" fill="#656d76" text-anchor="middle">乐鑫 ESP32-S3 / C3 / P4 原厂固件</text>
+<rect x="48.0" y="178.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="203.0" font-size="14" fill="#1f2328" text-anchor="middle">声学前端与按键状态机</text>
+<text x="176.0" y="221.0" font-size="12" fill="#656d76" text-anchor="middle">PTT / Auto / Realtime + AFE</text>
+<rect x="48.0" y="250.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="275.0" font-size="14" fill="#1f2328" text-anchor="middle">Opus 硬件实时编解码</text>
+<text x="176.0" y="293.0" font-size="12" fill="#656d76" text-anchor="middle">上行 16 kHz / 下行 24 kHz (60 ms)</text>
+<rect x="48.0" y="322.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle">浅解码队列（上限 1.2 s）</text>
+<text x="176.0" y="365.0" font-size="12" fill="#656d76" text-anchor="middle">仅 Speaking 准入，超速即丢包</text>
+<rect x="48.0" y="394.0" width="256.0" height="56.0" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="176.0" y="419.0" font-size="14" fill="#1f2328" text-anchor="middle">端侧内嵌 MCP Server</text>
+<text x="176.0" y="437.0" font-size="12" fill="#656d76" text-anchor="middle">音量 · 屏幕 · 摄像头 · GPIO</text>
+<line x1="320.0" y1="214.0" x2="444.0" y2="214.0" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#a-orange)"/>
+<text x="382.0" y="196.0" font-size="12" fill="#1f2328" text-anchor="middle">hello · listen</text>
+<text x="382.0" y="210.0" font-size="12" fill="#656d76" text-anchor="middle">裸 Opus 帧</text>
+<line x1="446.0" y1="294.0" x2="322.0" y2="294.0" stroke="#0969da" stroke-width="1.5" marker-end="url(#a-blue)"/>
+<text x="384.0" y="276.0" font-size="12" fill="#0969da" text-anchor="middle">tts · stt · llm</text>
+<text x="384.0" y="290.0" font-size="12" fill="#656d76" text-anchor="middle">60 ms 流控 Opus</text>
+<line x1="322.0" y1="374.0" x2="444.0" y2="374.0" stroke="#1a7f37" stroke-width="1.5" stroke-dasharray="5 4" marker-start="url(#a-green)" marker-end="url(#a-green)"/>
+<text x="383.0" y="364.0" font-size="12" fill="#1a7f37" text-anchor="middle">JSON-RPC MCP</text>
+<rect x="448.0" y="110.0" width="360.0" height="376.0" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="138.0" font-size="14" fill="#0969da" text-anchor="middle" font-weight="600">XiaozhiBridgeSession 协议桥接层</text>
+<text x="628.0" y="158.0" font-size="12" fill="#656d76" text-anchor="middle">vak/bridge/xiaozhi.py（弥合协议能力差）</text>
+<rect x="464.0" y="178.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="203.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">1. 合成回合标识（turn_id 补齐）</text>
+<text x="628.0" y="221.0" font-size="12" fill="#656d76" text-anchor="middle">将无回合 ID 的 listen 映射为显式回合</text>
+<rect x="464.0" y="250.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="275.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">2. 1× 实时节拍流控（60 ms Pacer）</text>
+<text x="628.0" y="293.0" font-size="12" fill="#656d76" text-anchor="middle">平滑发送 Opus 包，防止 1.2 s 队列溢出</text>
+<rect x="464.0" y="322.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">3. 打断代际围栏与播放时长估算</text>
+<text x="628.0" y="365.0" font-size="12" fill="#656d76" text-anchor="middle">收到 abort 递增代际并估算播放截断点</text>
+<rect x="464.0" y="394.0" width="328.0" height="56.0" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="628.0" y="419.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">4. 端侧 MCP 工具自动发现与代理</text>
+<text x="628.0" y="437.0" font-size="12" fill="#656d76" text-anchor="middle">拉取 tools/list 动态注入工具注册表</text>
+<line x1="808.0" y1="254.0" x2="884.0" y2="254.0" stroke="#0969da" stroke-width="1.5" marker-end="url(#a-blue)"/>
+<line x1="886.0" y1="314.0" x2="810.0" y2="314.0" stroke="#1a7f37" stroke-width="1.5" marker-end="url(#a-green)"/>
+<text x="847.0" y="242.0" font-size="12" fill="#0969da" text-anchor="middle" font-weight="600">va/1</text>
+<text x="847.0" y="334.0" font-size="12" fill="#656d76" text-anchor="middle">PCM/Opus</text>
+<rect x="888.0" y="110.0" width="280.0" height="376.0" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="138.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="600">vak 核心与四链路切换</text>
+<text x="1028.0" y="158.0" font-size="12" fill="#656d76" text-anchor="middle">仅改一行 pipeline 配置即可切换</text>
+<rect x="904.0" y="178.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="203.0" font-size="14" fill="#1f2328" text-anchor="middle">级联链路 (cascade)</text>
+<text x="1028.0" y="221.0" font-size="12" fill="#656d76" text-anchor="middle">豆包 / 百炼 / Deepgram / FunASR</text>
+<rect x="904.0" y="250.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="275.0" font-size="14" fill="#1f2328" text-anchor="middle">半级联链路 (half_cascade)</text>
+<text x="1028.0" y="293.0" font-size="12" fill="#656d76" text-anchor="middle">音频理解模型 + 自有流式 TTS</text>
+<rect x="904.0" y="322.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="347.0" font-size="14" fill="#1f2328" text-anchor="middle">端到端语音 (s2s)</text>
+<text x="1028.0" y="365.0" font-size="12" fill="#656d76" text-anchor="middle">OpenAI / Qwen-Omni Realtime</text>
+<rect x="904.0" y="394.0" width="248.0" height="56.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="1028.0" y="419.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">六终态工具收口 &amp; Trace</text>
+<text x="1028.0" y="437.0" font-size="12" fill="#656d76" text-anchor="middle">幂等保护 + JSONL 分段延迟统计</text>
+</svg>

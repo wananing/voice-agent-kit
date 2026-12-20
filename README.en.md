@@ -6,6 +6,8 @@
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![Tests](https://img.shields.io/badge/tests-1072%20passing-brightgreen.svg)
 
+<img src="docs/assets/social-preview.png" alt="voice-agent-kit — Protocol-Driven Python Runtime for Real-Time Voice Agents" width="100%">
+
 `voice-agent-kit` (Python package `vak`) is a real-time voice agent runtime implemented against explicit protocol and module specifications. It provides client turn-taking (`va/1`), generation-fenced barge-in handling, output arbitration, six-state tool-call closure, session reconstruction, and per-stage latency tracing. Application code supplies a persona definition, async tool functions, and an `agent.yaml`; the same agent runs across four pipeline topologies—cascade (STT → LLM → TTS), half-cascade, end-to-end speech-to-speech (S2S), and native full-duplex—without changes to the device wire protocol or business logic.
 
 > **Status: v0.1.** All four pipelines are implemented and covered by 1072 Python tests and 23 browser-client tests. Integrations with Volcengine, Aliyun, OpenAI, Deepgram, AssemblyAI and the `xiaozhi-esp32` protocol bridge are implemented at the wire level, **but have not yet been validated against live cloud services or physical hardware**. See [Status and limitations](#status-and-limitations).
@@ -160,6 +162,11 @@ A new provider requires implementing one small interface; see [contributing §5]
 | `vak trace check / summarize` | Validate traces; report first-audio latency and its per-stage breakdown |
 | `vak eval l0 / l1` | Decision-level and dialogue-level evaluation |
 | `vak bench` | Measure STT, LLM and TTS candidates for the cascade on the local network, rank combinations, and optionally export Markdown ([docs/bench.md](docs/bench.md), [BENCHMARKS.md](BENCHMARKS.md)) |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/xiaozhi-bridge-dark.svg">
+  <img alt="Zero-reflash hardware bridge topology for xiaozhi-esp32 firmware: XiaozhiBridgeSession synthesizes explicit turn_id lifecycles, paces downlink Opus frames at 60 ms, fences aborted generations, and proxies on-device MCP tools into vak's four pipelines" src="docs/assets/xiaozhi-bridge-light.svg" width="100%">
+</picture>
 
 ## Relation to pipecat, LiveKit Agents and TEN
 
